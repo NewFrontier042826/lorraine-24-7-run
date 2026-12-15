@@ -114,7 +114,13 @@
           '<p class="lor-muted">Enter your educational background besides sales. We\'ll design customized features at your arsenal (e.g. if you finished Business Administration, besides Sales Tools, you\'ll unlock Business Administration Tools).</p>' +
           '<p class="lor-muted" style="font-size:12px;margin-top:6px;">Note: Our team is now working and this feature will be released after 2 weeks. The goal is not to let your educational background lay in waste just because you\'re in sales.</p>' +
           (ui.error ? '<div class="lor-err">' + esc(ui.error) + '</div>' : '') +
-          (ui.earlySuccess ? '<div class="lor-ok" style="padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.12);color:#065f46;font-size:13px;margin:10px 0;">' + esc(ui.earlySuccess) + '</div>' : '') +
+          (ui.earlySuccess ? (
+            '<div class="lor-ok" style="padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.12);color:#065f46;font-size:13px;margin:10px 0;">' + esc(ui.earlySuccess) + '</div>' +
+            '<div style="display:flex;gap:8px;align-items:center;margin:8px 0 4px;">' +
+              '<input id="lorEaInviteCode" class="lor-input" type="text" readonly placeholder="Waiting for bot to return your personal invite code..." value="' + esc(ui.earlyCode || '') + '" style="flex:1;margin:0;" />' +
+              '<button type="button" id="lorEaCopyBtn" class="lor-btn" ' + (ui.earlyCode ? '' : 'disabled') + '>Copy</button>' +
+            '</div>'
+          ) : '') +
           '<form id="lorEarlyAccessForm" class="lor-stack" novalidate>' +
             '<input id="lorEaEducation" class="lor-input" type="text" placeholder="Educational background besides sales" value="' + esc(ui.education) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
             '<input id="lorEaContact" class="lor-input" type="email" placeholder="Email" value="' + esc(ui.contact) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
@@ -129,8 +135,23 @@
       if (eaBack) eaBack.addEventListener('click', function () {
         ui.error = '';
         ui.earlySuccess = '';
+        ui.earlyCode = '';
         ui.gateView = 'code';
         renderTrialGate(stage, ctx);
+      });
+
+      var eaCopyBtn = stage.querySelector('#lorEaCopyBtn');
+      if (eaCopyBtn) eaCopyBtn.addEventListener('click', function () {
+        var codeInp = stage.querySelector('#lorEaInviteCode');
+        var val = codeInp ? codeInp.value.trim() : '';
+        if (!val) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).catch(function () {});
+        }
+        eaCopyBtn.textContent = 'Copied';
+        setTimeout(function () {
+          if (eaCopyBtn) eaCopyBtn.textContent = 'Copy';
+        }, 2000);
       });
 
       var eaForm = stage.querySelector('#lorEarlyAccessForm');
@@ -165,6 +186,7 @@
             st.trialBusy = false;
             ui.education = '';
             ui.contact = '';
+            ui.earlyCode = (res && res.code) ? String(res.code) : '';
             ui.earlySuccess = (res && res.message) || 'Request sent. You will receive your personal expiring code shortly.';
             renderTrialGate(stage, ctx);
           } catch (err) {
