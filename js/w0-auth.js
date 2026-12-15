@@ -116,19 +116,21 @@
           (ui.error ? '<div class="lor-err">' + esc(ui.error) + '</div>' : '') +
           (ui.earlySuccess ? (
             '<div class="lor-ok" style="padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.12);color:#065f46;font-size:13px;margin:10px 0;">' + esc(ui.earlySuccess) + '</div>' +
-            '<div style="display:flex;gap:8px;align-items:center;margin:8px 0 4px;">' +
+            '<div style="display:flex;gap:8px;align-items:center;margin:8px 0 12px;">' +
               '<input id="lorEaInviteCode" class="lor-input" type="text" readonly placeholder="Waiting for bot to return your personal invite code..." value="' + esc(ui.earlyCode || '') + '" style="flex:1;margin:0;" />' +
               '<button type="button" id="lorEaCopyBtn" class="lor-btn" ' + (ui.earlyCode ? '' : 'disabled') + '>Copy</button>' +
-            '</div>'
-          ) : '') +
-          '<form id="lorEarlyAccessForm" class="lor-stack" novalidate>' +
-            '<input id="lorEaEducation" class="lor-input" type="text" placeholder="Educational background besides sales" value="' + esc(ui.education) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
-            '<input id="lorEaContact" class="lor-input" type="email" placeholder="Email" value="' + esc(ui.contact) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
-            '<button type="submit" class="lor-btn lor-btn-primary" ' + (st.trialBusy ? 'disabled' : '') + '>' +
-              (st.trialBusy ? 'Sending...' : 'Request Early Access') +
-            '</button>' +
-            '<button type="button" id="lorEaBack" class="lor-btn" ' + (st.trialBusy ? 'disabled' : '') + '>Back</button>' +
-          '</form>' +
+            '</div>' +
+            '<button type="button" id="lorEaBack" class="lor-btn" style="width:100%;">Back</button>'
+          ) : (
+            '<form id="lorEarlyAccessForm" class="lor-stack" novalidate>' +
+              '<input id="lorEaEducation" class="lor-input" type="text" placeholder="Educational background besides sales" value="' + esc(ui.education) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
+              '<input id="lorEaContact" class="lor-input" type="email" placeholder="Email" value="' + esc(ui.contact) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
+              '<button type="submit" class="lor-btn lor-btn-primary" ' + (st.trialBusy ? 'disabled' : '') + '>' +
+                (st.trialBusy ? 'Sending...' : 'Request Early Access') +
+              '</button>' +
+              '<button type="button" id="lorEaBack" class="lor-btn" ' + (st.trialBusy ? 'disabled' : '') + '>Back</button>' +
+            '</form>'
+          )) +
         '</div>';
 
       var eaBack = stage.querySelector('#lorEaBack');
