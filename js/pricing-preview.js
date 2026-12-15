@@ -27,7 +27,7 @@
 
   var REELS = {
     t1_basic: {
-      tag: 'Tier 1 · Basic · $29/month',
+      tag: 'Tier 1 · tens · $29/month',
       ctaTitle: 'Start with clean, structured outreach.',
       ctaSub: 'Radial filter discovery, ready pitch scripts, and 5-day follow-up tracking in one workspace.',
       ctaLabel: 'Join the early access',
@@ -44,7 +44,7 @@
         {
           step: 'Step 02 · Filters Container',
           title: 'Verified leads populate cleanly.',
-          sub: 'Basic organizes matches into Filters with phone, email, and city ready.',
+          sub: 'tens organizes matches into Filters with phone, email, and city ready.',
           nav: 'Filters',
           kind: 'filters',
           duration: 4500,
@@ -68,16 +68,16 @@
       ],
     },
     t2_pro: {
-      tag: 'Tier 2 · Pro · $79/month',
+      tag: 'Tier 2 · hundreds · $79/month',
       ctaTitle: 'Tap Run and start calling instantly.',
-      ctaSub: 'Pro skips the manual list, auto-dials on Run, syncs calendar availability, and alerts before meetings.',
+      ctaSub: 'hundreds skips the manual list, auto-dials on Run, syncs calendar availability, and alerts before meetings.',
       ctaLabel: 'Admin Access',
       ctaHref: '/lorraine/app/?tier=t2_pro&admin=1',
       scenes: [
         {
           step: 'Step 01 · Zero Friction',
           title: 'Tap Run. Skip the manual list.',
-          sub: 'Pro launches outreach immediately instead of stopping at static filters.',
+          sub: 'hundreds launches outreach immediately instead of stopping at static filters.',
           nav: 'New Run',
           kind: 'radial_pro',
           duration: 4500,
@@ -109,7 +109,7 @@
       ],
     },
     t3_enterprise: {
-      tag: 'Tier 3 · Enterprise · $249/month',
+      tag: 'Tier 3 · thousands · $249/month',
       ctaTitle: 'Book and host video calls with zero collisions.',
       ctaSub: 'Auto-call qualification, instant Zoom links, and one shared host safely locked across your team.',
       ctaLabel: 'Admin Access',
@@ -150,7 +150,7 @@
       ],
     },
     t4_millions: {
-      tag: 'Tier 4 · Millions · $999/month',
+      tag: 'Tier 4 · millions · $999/month',
       ctaTitle: 'Multiply your output with 2x self-clones.',
       ctaSub: 'Run two autonomous pipelines in parallel with live routing and calm day-of appointment alerts.',
       ctaLabel: 'Admin Access',
@@ -1231,10 +1231,10 @@
   var ICON_EYE_OFF = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 
   var TIER_NAMES = {
-    t1_basic: 'Basic',
-    t2_pro: 'Pro',
-    t3_enterprise: 'Enterprise',
-    t4_millions: 'Millions',
+    t1_basic: 'tens',
+    t2_pro: 'hundreds',
+    t3_enterprise: 'thousands',
+    t4_millions: 'millions',
   };
 
   function launchAdminModal(tierId, targetHref) {

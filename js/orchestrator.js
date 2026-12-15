@@ -39,18 +39,18 @@
   };
 
   var TIER_LABELS = {
-    t1_basic: 'Basic',
-    t2_pro: 'Pro',
-    t3_enterprise: 'Enterprise',
-    t4_millions: 'Millions · 2x',
+    t1_basic: 'tens',
+    t2_pro: 'hundreds',
+    t3_enterprise: 'thousands',
+    t4_millions: 'millions · 2x',
   };
 
   function normalizeClientTier(raw) {
     var k = String(raw || '').trim().toLowerCase();
-    if (k === 't2_pro' || k === 'pro' || k === 't2') return 't2_pro';
-    if (k === 't3_enterprise' || k === 'enterprise' || k === 't3') return 't3_enterprise';
+    if (k === 't2_pro' || k === 'pro' || k === 'hundreds' || k === 't2') return 't2_pro';
+    if (k === 't3_enterprise' || k === 'enterprise' || k === 'thousands' || k === 't3') return 't3_enterprise';
     if (k === 't4_millions' || k === 'millions' || k === 't4') return 't4_millions';
-    if (k === 't1_basic' || k === 'basic' || k === 't1') return 't1_basic';
+    if (k === 't1_basic' || k === 'basic' || k === 'tens' || k === 't1') return 't1_basic';
     return '';
   }
 
@@ -59,7 +59,7 @@
   }
 
   function getTierLabel(tierId) {
-    return TIER_LABELS[tierId] || 'Basic';
+    return TIER_LABELS[tierId] || 'tens';
   }
 
   function isProOrHigher(user) {
@@ -563,7 +563,7 @@
     if (!keys.length) return '';
     return (
       '<div class="lor-step-card">' +
-        '<span class="lor-step-tag">Millions Tier · 2x Parallel Clones</span>' +
+        '<span class="lor-step-tag">millions Tier · 2x Parallel Clones</span>' +
         '<div class="lor-clone-grid">' +
           keys.map(function (cid) {
             var info = state.clones[cid] || {};
@@ -1161,7 +1161,7 @@
       '<div class="lor-canvas">' +
         '<div class="lor-step-card">' +
           '<div class="lor-step-head">' +
-            '<span class="lor-step-tag">Millions · 2x Parallel Clones</span>' +
+            '<span class="lor-step-tag">millions · 2x Parallel Clones</span>' +
             '<span class="lor-chip is-live">Unlocked</span>' +
           '</div>' +
           '<form id="lorClonesForm" class="lor-inline-form">' +
