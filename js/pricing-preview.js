@@ -31,7 +31,7 @@
       ctaTitle: 'Start with clean, structured outreach.',
       ctaSub: 'Radial filter discovery, ready pitch scripts, and 5-day follow-up tracking in one workspace.',
       ctaLabel: 'Join the early access',
-      ctaHref: '/lorraine/app/?tier=t1_basic',
+      ctaHref: '/app/?tier=t1_basic',
       scenes: [
         {
           step: 'Step 01 · Navigation',
@@ -72,7 +72,7 @@
       ctaTitle: 'Tap Run and start calling instantly.',
       ctaSub: 'hundreds skips the manual list, auto-dials on Run, syncs calendar availability, and alerts before meetings.',
       ctaLabel: 'Admin Access',
-      ctaHref: '/lorraine/app/?tier=t2_pro&admin=1',
+      ctaHref: '/app/?tier=t2_pro&admin=1',
       scenes: [
         {
           step: 'Step 01 · Zero Friction',
@@ -113,7 +113,7 @@
       ctaTitle: 'Book and host video calls with zero collisions.',
       ctaSub: 'Auto-call qualification, instant Zoom links, and one shared host safely locked across your team.',
       ctaLabel: 'Admin Access',
-      ctaHref: '/lorraine/app/?tier=t3_enterprise&admin=1',
+      ctaHref: '/app/?tier=t3_enterprise&admin=1',
       scenes: [
         {
           step: 'Step 01 · Auto-Call Intent',
@@ -154,7 +154,7 @@
       ctaTitle: 'Multiply your output with 2x self-clones.',
       ctaSub: 'Run two autonomous pipelines in parallel with live routing and calm day-of appointment alerts.',
       ctaLabel: 'Admin Access',
-      ctaHref: '/lorraine/app/?tier=t4_millions&admin=1',
+      ctaHref: '/app/?tier=t4_millions&admin=1',
       scenes: [
         {
           step: 'Step 01 · Unlocked Navigation',
@@ -1242,7 +1242,7 @@
     if (existing) existing.remove();
 
     var tierName = TIER_NAMES[tierId] || 'Admin';
-    var nextUrl = targetHref || ('/lorraine/app/?tier=' + encodeURIComponent(tierId || 't2_pro'));
+    var nextUrl = targetHref || ('/app/?tier=' + encodeURIComponent(tierId || 't2_pro'));
     var backdrop = document.createElement('div');
     backdrop.className = 'lor-pv-backdrop';
     backdrop.setAttribute('role', 'dialog');
@@ -1366,7 +1366,7 @@
       link.addEventListener('click', async function (e) {
         e.preventDefault();
         var tierId = link.getAttribute('data-admin-tier') || 't2_pro';
-        var dest = '/lorraine/app/?tier=' + encodeURIComponent(tierId);
+        var dest = '/app/?tier=' + encodeURIComponent(tierId);
         try {
           var resp = await fetch('/api/lorraine/trial', {
             method: 'GET',
