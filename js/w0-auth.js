@@ -5,7 +5,7 @@
 
   var ui = {
     mode: 'login',
-    gateView: 'code',
+    gateView: 'early-access',
     email: '',
     password: '',
     name: '',
