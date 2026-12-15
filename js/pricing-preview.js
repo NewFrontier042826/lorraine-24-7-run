@@ -30,7 +30,7 @@
       tag: 'Tier 1 · tens · $29/month',
       ctaTitle: 'Start with clean, structured outreach.',
       ctaSub: 'Radial filter discovery, ready pitch scripts, and 5-day follow-up tracking in one workspace.',
-      ctaLabel: 'Join the early access',
+      ctaLabel: 'Join for an early access',
       ctaHref: '/app/?tier=t1_basic&invite=1',
       scenes: [
         {
