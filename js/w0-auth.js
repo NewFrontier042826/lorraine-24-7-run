@@ -117,7 +117,7 @@
           (ui.earlySuccess ? '<div class="lor-ok" style="padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.12);color:#065f46;font-size:13px;margin:10px 0;">' + esc(ui.earlySuccess) + '</div>' : '') +
           '<form id="lorEarlyAccessForm" class="lor-stack" novalidate>' +
             '<input id="lorEaEducation" class="lor-input" type="text" placeholder="Educational background besides sales" value="' + esc(ui.education) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
-            '<input id="lorEaContact" class="lor-input" type="text" placeholder="Your name, Telegram, or Email" value="' + esc(ui.contact) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
+            '<input id="lorEaContact" class="lor-input" type="email" placeholder="Email" value="' + esc(ui.contact) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
             '<button type="submit" class="lor-btn lor-btn-primary" ' + (st.trialBusy ? 'disabled' : '') + '>' +
               (st.trialBusy ? 'Sending...' : 'Request Early Access') +
             '</button>' +
@@ -148,7 +148,7 @@
             return;
           }
           if (!ui.contact) {
-            ui.error = 'Enter your name, Telegram, or Email.';
+            ui.error = 'Enter your email.';
             renderTrialGate(stage, ctx);
             return;
           }
