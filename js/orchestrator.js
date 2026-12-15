@@ -1,0 +1,1437 @@
+(function (global) {
+  'use strict';
+
+  // Orchestrator ($ORC): all persistent state lives in cloud Redis KV and ephemeral memory.
+  var state = {
+    loading: true,
+    trialUnlocked: false,
+    trialExpired: false,
+    trialRemainingMs: 0,
+    trialBusy: false,
+    dbConfigured: true,
+    oauthConfigured: false,
+    authenticated: false,
+    user: null,
+    activeView: 'chat', // 'chat' | 'filters' | 'the_leads' | 'for_follow_up' | 'ice_clients' | 'account'
+    running: false,
+    baking: false,
+    radial: global.LorraineRadial ? global.LorraineRadial.createState() : null,
+    filterGroups: [],
+    focusedGroupId: '',
+    stream: [],
+    queue: [],
+    queueIndex: 0,
+    activeOutreach: null,
+    callStartedAt: 0,
+    transcriptText: '',
+    micListening: false,
+    clones: {},
+    reminders: [],
+    calReminders: [],
+    searchQuery: '',
+    expandedLeadId: '',
+    batchBusy: false,
+    requestedTier: '',
+    requestedAdmin: false,
+    isAdmin: false,
+    slotPanel: null,
+    voipBusy: false,
+  };
+
+  var TIER_LABELS = {
+    t1_basic: 'Basic',
+    t2_pro: 'Pro',
+    t3_enterprise: 'Enterprise',
+    t4_millions: 'Millions · 2x',
+  };
+
+  function normalizeClientTier(raw) {
+    var k = String(raw || '').trim().toLowerCase();
+    if (k === 't2_pro' || k === 'pro' || k === 't2') return 't2_pro';
+    if (k === 't3_enterprise' || k === 'enterprise' || k === 't3') return 't3_enterprise';
+    if (k === 't4_millions' || k === 'millions' || k === 't4') return 't4_millions';
+    if (k === 't1_basic' || k === 'basic' || k === 't1') return 't1_basic';
+    return '';
+  }
+
+  function getUserTierId(user) {
+    return (user && user.entitlements && user.entitlements.id) || (user && user.tier) || 't1_basic';
+  }
+
+  function getTierLabel(tierId) {
+    return TIER_LABELS[tierId] || 'Basic';
+  }
+
+  function isProOrHigher(user) {
+    var ent = (user && user.entitlements) || {};
+    var tierId = getUserTierId(user);
+    return Boolean(ent.autoCallOnRun || tierId === 't2_pro' || tierId === 't3_enterprise' || tierId === 't4_millions');
+  }
+
+  var noticeTimer = null;
+  var reminderTimer = null;
+
+  function esc(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function el(id) {
+    return document.getElementById(id);
+  }
+
+  function setNotice(msg, isError) {
+    var bar = el('noticeBar');
+    if (!bar) return;
+    if (noticeTimer) {
+      clearTimeout(noticeTimer);
+      noticeTimer = null;
+    }
+    if (!msg) {
+      bar.classList.add('hidden');
+      bar.classList.remove('is-error');
+      bar.innerHTML = '';
+      return;
+    }
+    bar.innerHTML =
+      '<span>' + esc(msg) + '</span>' +
+      '<button type="button" class="lor-notice-link" id="lorNoticeDismiss">Dismiss</button>';
+    bar.classList.toggle('is-error', Boolean(isError));
+    bar.classList.remove('hidden');
+    var btn = el('lorNoticeDismiss');
+    if (btn) btn.addEventListener('click', function () { setNotice('', false); });
+    if (!isError) {
+      noticeTimer = setTimeout(function () { setNotice('', false); }, 4000);
+    }
+  }
+
+  function filterBucketLeads(bucket) {
+    var leads = (state.user && Array.isArray(state.user.leads)) ? state.user.leads : [];
+    if (bucket === 'the_leads') return leads;
+    return leads.filter(function (l) {
+      if (!l || typeof l !== 'object') return false;
+      var b = String(l.bucket || '').toLowerCase();
+      var cat = String(l.leadCategory || '').toLowerCase();
+      if (bucket === 'for_follow_up') {
+        if (b === 'follow_up') return true;
+        return !b && (cat === 'hot' || cat === 'warm' || l.status === 'followup' || l.status === 'booked');
+      }
+      if (bucket === 'ice_clients') {
+        if (b === 'ice') return true;
+        return !b && (cat === 'ice' || cat === 'cold');
+      }
+      return false;
+    });
+  }
+
+  function updateChrome() {
+    var sidebar = el('leftNav');
+    var composer = el('composerWrap');
+    var openBtn = el('openSidebarBtn');
+    var viewTitle = el('viewTitle');
+    var liveBadge = el('liveRunBadge');
+    var stopBtn = el('stopRunBtn');
+    var tierPill = el('tierPillBtn');
+    var accountDot = el('accountDot');
+    var accountLabel = el('accountLabel');
+    var reminderBar = el('dayReminderBar');
+
+    var ready = Boolean(state.trialUnlocked && state.authenticated && state.user);
+
+    if (sidebar) sidebar.classList.toggle('hidden', !ready);
+    if (openBtn) openBtn.classList.toggle('hidden', !ready);
+    if (composer) composer.classList.toggle('hidden', !ready || state.activeView !== 'chat' || state.baking);
+
+    var titles = {
+      chat: 'Lorraine',
+      filters: 'Filters',
+      the_leads: 'The Leads',
+      for_follow_up: 'For Follow-Up',
+      ice_clients: 'Cold Clients',
+      sleep_mode: 'Work While You (Sleep Mode)',
+      clones: 'Clones',
+      account: 'Account',
+    };
+    if (viewTitle) viewTitle.textContent = titles[state.activeView] || 'Lorraine';
+
+    if (liveBadge) liveBadge.classList.toggle('hidden', !state.running);
+    if (stopBtn) stopBtn.classList.toggle('hidden', !state.running);
+
+    if (ready) {
+      var leadsCount = filterBucketLeads('the_leads').length;
+      var followCount = filterBucketLeads('for_follow_up').length;
+      var iceCount = filterBucketLeads('ice_clients').length;
+      if (el('countFilters')) el('countFilters').textContent = String((state.filterGroups || []).length);
+      if (el('countLeads')) el('countLeads').textContent = String(leadsCount);
+      if (el('countFollowUp')) el('countFollowUp').textContent = String(followCount);
+      if (el('countIce')) el('countIce').textContent = String(iceCount);
+
+      document.querySelectorAll('.lor-nav-item').forEach(function (btn) {
+        btn.classList.toggle('is-active', btn.getAttribute('data-nav') === state.activeView);
+      });
+
+      var tierId = getUserTierId(state.user);
+      var isMillions = global.LorraineW5 && global.LorraineW5.isMillionsEnabled(state.user);
+      if (tierPill) tierPill.textContent = getTierLabel(tierId);
+      var clonesLockIcon = el('clonesLockIcon');
+      if (clonesLockIcon) clonesLockIcon.classList.toggle('hidden', Boolean(isMillions));
+
+      var oauthOk = Boolean(state.user && state.user.oauth && state.user.oauth.connected);
+      if (accountDot) accountDot.classList.toggle('is-on', oauthOk);
+      if (accountLabel) accountLabel.textContent = (state.user && state.user.name) || 'Account';
+    }
+
+    if (reminderBar) {
+      var ent = (state.user && state.user.entitlements) || {};
+      var dayOnly = Boolean(ent.dayOfReminderOnly);
+      if (ready && state.reminders.length > 0) {
+        var first = state.reminders[0];
+        var extra = state.reminders.length > 1 ? ' (+' + (state.reminders.length - 1) + ' more today)' : '';
+        reminderBar.innerHTML =
+          '<span><strong>Today Video Call:</strong> ' + esc(first.clientName) + ' at ' + esc(first.timeLabel) + esc(extra) + '</span>' +
+          (first.googleHtmlLink
+            ? '<a class="lor-notice-link" href="' + esc(first.googleHtmlLink) + '" target="_blank" rel="noopener">Open Event</a>'
+            : '');
+        reminderBar.classList.remove('hidden');
+      } else if (ready && !dayOnly && ent.calAi && state.calReminders.length > 0) {
+        var nextAlert = state.calReminders[0];
+        reminderBar.innerHTML =
+          '<span><strong>Upcoming Meeting:</strong> ' + esc(nextAlert.clientName || 'Client') + ' at ' + esc(nextAlert.timeLabel || '') + '</span>' +
+          '<button type="button" class="lor-notice-link" id="lorOpenPitchAlertBtn" data-pitch-lead="' + esc(nextAlert.leadId || '') + '">Open Pitch</button>';
+        reminderBar.classList.remove('hidden');
+        var pitchAlertBtn = el('lorOpenPitchAlertBtn');
+        if (pitchAlertBtn) {
+          pitchAlertBtn.addEventListener('click', function () {
+            var lid = pitchAlertBtn.getAttribute('data-pitch-lead') || '';
+            state.activeView = 'for_follow_up';
+            if (lid) state.expandedLeadId = lid;
+            render();
+          });
+        }
+      } else {
+        reminderBar.classList.add('hidden');
+        reminderBar.innerHTML = '';
+      }
+    }
+  }
+
+  function closeMobileSidebar() {
+    var sidebar = el('leftNav');
+    var backdrop = el('sidebarBackdrop');
+    if (sidebar) sidebar.classList.remove('is-open');
+    if (backdrop) backdrop.classList.add('hidden');
+  }
+
+  function openMobileSidebar() {
+    var sidebar = el('leftNav');
+    var backdrop = el('sidebarBackdrop');
+    if (sidebar) sidebar.classList.add('is-open');
+    if (backdrop) backdrop.classList.remove('hidden');
+  }
+
+  function appendStreamItem(item) {
+    state.stream.push(item);
+    if (state.stream.length > 40) {
+      state.stream = state.stream.slice(state.stream.length - 40);
+    }
+    if (state.activeView === 'chat') {
+      render();
+      var stage = el('mainStage');
+      if (stage) stage.scrollTop = stage.scrollHeight;
+    }
+  }
+
+  function updateTranscriptDom(text, listening) {
+    state.transcriptText = text;
+    state.micListening = listening;
+    var log = el('lorTranscriptLog');
+    if (log) {
+      log.textContent = text || 'Waiting for speech or call notes...';
+      log.scrollTop = log.scrollHeight;
+    }
+    var badge = el('lorMicBadge');
+    if (badge) {
+      badge.textContent = listening ? 'Listening' : 'Manual / Ready';
+      badge.classList.toggle('is-live', Boolean(listening));
+    }
+  }
+
+  function refreshReminders() {
+    if (!state.authenticated || !global.LorraineW5) return;
+    global.LorraineW5.checkDayOfReminders(function (list) {
+      state.reminders = list || [];
+      updateChrome();
+    });
+    var ent = (state.user && state.user.entitlements) || {};
+    if (ent.calAi && !ent.dayOfReminderOnly) {
+      fetch('/api/lorraine/calendar?op=reminders', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (data) {
+          if (data && data.ok) {
+            state.calReminders = Array.isArray(data.alerts) ? data.alerts : [];
+            updateChrome();
+          }
+        })
+        .catch(function () {});
+    }
+  }
+
+  function startActiveLeadOutreach(index) {
+    if (!state.running || index >= state.queue.length) {
+      state.running = false;
+      state.activeOutreach = null;
+      if (global.LorraineW3) global.LorraineW3.stopAndFlush();
+      updateChrome();
+      render();
+      return;
+    }
+
+    state.queueIndex = index;
+    var lead = state.queue[index];
+    state.callStartedAt = Date.now();
+    state.transcriptText = '';
+    state.slotPanel = null;
+    state.voipBusy = false;
+    state.activeOutreach = {
+      lead: lead,
+      script: lead.callScript || {},
+      results: null,
+    };
+
+    if (global.LorraineW3) {
+      global.LorraineW3.start(updateTranscriptDom);
+    }
+    render();
+
+    // Step 2 ($W2): Auto Call + Auto Email + Auto SMS concurrently
+    global.LorraineW2.fireConcurrentOutreach(lead, { channels: ['call', 'email', 'sms'] })
+      .then(function (res) {
+        if (res && res.user) {
+          state.user = res.user;
+          updateChrome();
+        }
+        if (state.queue[state.queueIndex] && state.queue[state.queueIndex].id === lead.id) {
+          state.activeOutreach = {
+            lead: (res && res.lead) || lead,
+            script: (res && res.script) || lead.callScript || {},
+            results: (res && res.results) || {},
+          };
+          render();
+        }
+      })
+      .catch(function (err) {
+        setNotice((err && err.message) || 'Outreach dispatch issue.', true);
+      });
+  }
+
+  function advanceLeadAndRunPostCall(stopAfter) {
+    var currentLead = state.queue[state.queueIndex];
+    var transcript = global.LorraineW3 ? global.LorraineW3.stopAndFlush() : state.transcriptText;
+    var durationSec = state.callStartedAt ? Math.max(1, Math.round((Date.now() - state.callStartedAt) / 1000)) : 0;
+
+    if (currentLead) {
+      // Step 3B ($W4): Fire post-call categorization + follow-up + appointment in background while dialing next
+      global.LorraineW4.runPostCallAsync({
+        lead: currentLead,
+        transcript: transcript,
+        callDurationSec: durationSec,
+        onDone: function (res) {
+          if (res && res.user) {
+            state.user = res.user;
+            updateChrome();
+          }
+          var parts = [
+            (currentLead.business || currentLead.name || 'Lead'),
+            (res.category || 'Warm') + ' -> ' + (res.bucket === 'ice' ? 'Cold Clients' : 'For Follow-Up'),
+            res.followupLabel ? 'Follow-up ' + res.followupLabel : '',
+            res.appointment ? 'Appointment ' + res.appointment.dateKey + ' ' + res.appointment.timeLabel : '',
+          ].filter(Boolean);
+
+          appendStreamItem({
+            type: 'postcall',
+            category: res.category || 'Warm',
+            text: parts.join(' · '),
+          });
+          refreshReminders();
+        },
+        onError: function (err) {
+          setNotice((err && err.message) || 'Post-call routing failed.', true);
+        },
+      });
+    }
+
+    if (stopAfter || state.queueIndex + 1 >= state.queue.length) {
+      state.running = false;
+      state.activeOutreach = null;
+      updateChrome();
+      render();
+      return;
+    }
+
+    startActiveLeadOutreach(state.queueIndex + 1);
+  }
+
+  function stopPipeline() {
+    if (global.LorraineW3) global.LorraineW3.stopAndFlush();
+    state.running = false;
+    state.activeOutreach = null;
+    updateChrome();
+    render();
+  }
+
+  function getUserEmail() {
+    return (state.user && state.user.email) || 'guest';
+  }
+
+  function syncFilterGroupsFromStorage() {
+    if (!global.LorraineFiltersTab) return;
+    state.filterGroups = global.LorraineFiltersTab.loadGroups(getUserEmail());
+    if (state.focusedGroupId && !state.filterGroups.some(function (g) { return g.id === state.focusedGroupId; })) {
+      state.focusedGroupId = '';
+    }
+  }
+
+  async function handleRadialRun(rawExtraPrompt) {
+    if (state.running || state.baking || !global.LorraineBaker) return;
+    var extra = String(rawExtraPrompt || '').trim();
+    var summary = global.LorraineRadial && state.radial
+      ? global.LorraineRadial.buildSummary(state.radial)
+      : { hasAny: false, prompt: '', label: '', filters: {} };
+
+    if (!summary.hasAll && !extra) {
+      setNotice('Complete all 6 filters or enter a target first.', true);
+      return;
+    }
+
+    var input = el('promptInput');
+    if (input) {
+      input.value = '';
+      input.style.height = 'auto';
+    }
+
+    state.activeView = 'chat';
+    state.baking = true;
+    render();
+
+    try {
+      var res = await global.LorraineBaker.runFilterPipeline(summary, extra);
+      if (res && res.user) state.user = res.user;
+      if (global.LorraineFiltersTab && res && res.group) {
+        state.filterGroups = global.LorraineFiltersTab.addGroup(getUserEmail(), res.group);
+        state.focusedGroupId = res.group.id;
+      }
+      state.baking = false;
+      if (isProOrHigher(state.user)) {
+        var dialQueue = ((res && res.group && res.group.leads) || []).filter(function (l) {
+          return Boolean(l && (l.phone || l.email));
+        });
+        if (!dialQueue.length) {
+          state.activeView = 'filters';
+          setNotice('No dialable leads found in this run.', true);
+          render();
+          return;
+        }
+        state.activeView = 'chat';
+        state.running = true;
+        state.stream = [];
+        state.clones = {};
+        state.slotPanel = null;
+        appendStreamItem({ type: 'user', text: (res.group && (res.group.label || res.group.prompt)) || extra || 'Run' });
+        appendStreamItem({
+          type: 'prep',
+          tag: getTierLabel(getUserTierId(state.user)) + ' · Auto Call',
+          text: 'Found ' + dialQueue.length + ' lead(s). Launching Auto Call immediately.',
+        });
+        if (global.LorraineW5 && global.LorraineW5.isMillionsEnabled(state.user)) {
+          var clonePrompt = (res.group && res.group.prompt) || summary.prompt || extra;
+          state.clones = {
+            CLONE_1: { status: 'Starting...', detail: clonePrompt },
+            CLONE_2: { status: 'Starting...', detail: clonePrompt },
+          };
+          global.LorraineW5.dispatchClones({
+            prompt: clonePrompt,
+            maxClones: 2,
+            onLaneUpdate: function (cid, info) {
+              state.clones[cid] = info;
+              if (state.activeView === 'chat') render();
+            },
+            onUserUpdate: function (nextUser) {
+              state.user = nextUser;
+              updateChrome();
+              refreshReminders();
+            },
+          });
+        }
+        state.queue = dialQueue;
+        updateChrome();
+        startActiveLeadOutreach(0);
+        return;
+      }
+      state.activeView = 'filters';
+      render();
+    } catch (err) {
+      state.baking = false;
+      setNotice((err && err.message) || 'Filter run failed.', true);
+      render();
+    }
+  }
+
+  async function handleRun(rawPrompt) {
+    var summary = global.LorraineRadial && state.radial
+      ? global.LorraineRadial.buildSummary(state.radial)
+      : { hasAny: false };
+    if ((!state.stream.length && !state.running) || summary.hasAny) {
+      return handleRadialRun(rawPrompt);
+    }
+
+    var prompt = String(rawPrompt || '').trim();
+    if (!prompt || state.running) return;
+
+    var input = el('promptInput');
+    if (input) {
+      input.value = '';
+      input.style.height = 'auto';
+    }
+
+    state.activeView = 'chat';
+    state.running = true;
+    state.clones = {};
+    appendStreamItem({ type: 'user', text: prompt });
+    appendStreamItem({ type: 'status', tag: 'Step 1 · Worker 1', text: 'Researching leads and preparing scripts in parallel...' });
+    updateChrome();
+
+    var millionsActive = global.LorraineW5 && global.LorraineW5.isMillionsEnabled(state.user);
+    if (millionsActive) {
+      state.clones = {
+        CLONE_1: { status: 'Starting...', detail: prompt },
+        CLONE_2: { status: 'Starting...', detail: prompt },
+      };
+      global.LorraineW5.dispatchClones({
+        prompt: prompt,
+        maxClones: 2,
+        onLaneUpdate: function (cid, info) {
+          state.clones[cid] = info;
+          if (state.activeView === 'chat') render();
+        },
+        onUserUpdate: function (nextUser) {
+          state.user = nextUser;
+          updateChrome();
+          refreshReminders();
+        },
+      });
+    }
+
+    try {
+      var res = await global.LorraineW1.runResearchAndPrep(prompt, { count: 6 });
+      if (res.user) state.user = res.user;
+      appendStreamItem({
+        type: 'prep',
+        text: 'Appended ' + res.count + ' leads with call, email, and SMS scripts to The Leads.',
+      });
+
+      var dialQueue = (res.leads || []).filter(function (l) {
+        return Boolean(l && (l.phone || l.email));
+      });
+
+      if (!dialQueue.length) {
+        state.running = false;
+        updateChrome();
+        render();
+        return;
+      }
+
+      state.queue = dialQueue;
+      startActiveLeadOutreach(0);
+    } catch (err) {
+      state.running = false;
+      updateChrome();
+      setNotice((err && err.message) || 'Pipeline failed.', true);
+      render();
+    }
+  }
+
+  function renderCloneStrip() {
+    var keys = Object.keys(state.clones || {});
+    if (!keys.length) return '';
+    return (
+      '<div class="lor-step-card">' +
+        '<span class="lor-step-tag">Millions Tier · 2x Parallel Clones</span>' +
+        '<div class="lor-clone-grid">' +
+          keys.map(function (cid) {
+            var info = state.clones[cid] || {};
+            return (
+              '<div class="lor-clone-card">' +
+                '<div class="lor-step-head">' +
+                  '<span class="lor-step-tag">' + esc(cid) + '</span>' +
+                  '<span class="lor-chip ' + (info.done ? 'is-ok' : 'is-live') + '">' + esc(info.status || 'Running') + '</span>' +
+                '</div>' +
+                '<div class="lor-muted">' + esc(info.detail || '') + '</div>' +
+              '</div>'
+            );
+          }).join('') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderChatView(stage) {
+    if (state.baking && global.LorraineBaker) {
+      global.LorraineBaker.renderLoader(stage);
+      return;
+    }
+
+    if (!state.stream.length && !state.running) {
+      if (global.LorraineRadial && state.radial) {
+        stage.innerHTML = '<div class="lor-home-radial" id="lorHomeRadial"></div>';
+        var radialHost = el('lorHomeRadial');
+        global.LorraineRadial.render(radialHost, state.radial, {
+          onChange: function (nextRadial) {
+            state.radial = nextRadial;
+          },
+          onRun: function () {
+            var inp = el('promptInput');
+            handleRadialRun(inp ? inp.value : '');
+          },
+        });
+        return;
+      }
+      stage.innerHTML =
+        '<div class="lor-hero-empty">' +
+          '<span class="lor-step-tag">Lorraine Workspace</span>' +
+          '<h1 class="lor-hero-title">Describe who you want to reach.</h1>' +
+          '<p class="lor-hero-sub">Enter a target audience, niche, or city below and click Run to research leads, prepare scripts, launch outreach, and transcribe live.</p>' +
+        '</div>';
+      return;
+    }
+
+    var streamHtml = state.stream.map(function (item) {
+      if (item.type === 'user') {
+        return '<div class="lor-user-msg">' + esc(item.text) + '</div>';
+      }
+      if (item.type === 'postcall') {
+        var cat = String(item.category || '').toLowerCase();
+        var cls = cat === 'hot' ? 'is-hot' : cat === 'ice' ? 'is-ice' : 'is-warm';
+        return (
+          '<div class="lor-step-card">' +
+            '<div class="lor-step-head">' +
+              '<span class="lor-step-tag">Step 3B · Background Routing</span>' +
+              '<span class="lor-chip ' + cls + '">' + esc(item.category || 'Warm') + '</span>' +
+            '</div>' +
+            '<div class="lor-muted">' + esc(item.text) + '</div>' +
+          '</div>'
+        );
+      }
+      return (
+        '<div class="lor-step-card">' +
+          '<span class="lor-step-tag">' + esc(item.tag || 'Step 1 · Complete') + '</span>' +
+          '<div class="lor-muted">' + esc(item.text) + '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    var activeHtml = '';
+    if (state.running && state.activeOutreach) {
+      activeHtml = global.LorraineW2.renderActiveCallCard({
+        lead: state.activeOutreach.lead,
+        index: state.queueIndex,
+        total: state.queue.length,
+        script: state.activeOutreach.script,
+        results: state.activeOutreach.results,
+        transcript: state.transcriptText,
+        listening: state.micListening,
+        entitlements: (state.user && state.user.entitlements) || {},
+        slotPanel: state.slotPanel,
+        voipBusy: state.voipBusy,
+      });
+    }
+
+    stage.innerHTML =
+      '<div class="lor-canvas">' +
+        streamHtml +
+        renderCloneStrip() +
+        activeHtml +
+      '</div>';
+
+    var voipBtn = el('lorVoipDialBtn');
+    if (voipBtn && state.activeOutreach) {
+      voipBtn.addEventListener('click', async function () {
+        if (state.voipBusy) return;
+        state.voipBusy = true;
+        render();
+        try {
+          var resp = await fetch('/api/lorraine/call', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'dial', leadId: state.activeOutreach.lead.id }),
+          });
+          var data = await resp.json().catch(function () { return {}; });
+          state.voipBusy = false;
+          if (!resp.ok || !data.ok) {
+            throw new Error((data && data.error) || 'In-app call unavailable.');
+          }
+          setNotice('In-app call initiated.', false);
+          render();
+        } catch (err) {
+          state.voipBusy = false;
+          setNotice((err && err.message) || 'In-app call failed.', true);
+          render();
+        }
+      });
+    }
+
+    async function openSlotPicker(mode) {
+      if (state.slotPanel && state.slotPanel.mode === mode && !state.slotPanel.booked) {
+        state.slotPanel = null;
+        render();
+        return;
+      }
+      state.slotPanel = { mode: mode, loading: true, slots: [] };
+      render();
+      try {
+        var url = mode === 'zoom'
+          ? '/api/lorraine/zoom?op=slots&duration=30'
+          : '/api/lorraine/calendar?op=availability&duration=30';
+        var resp = await fetch(url, { method: 'GET', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        var data = await resp.json().catch(function () { return {}; });
+        if (!resp.ok || !data.ok) {
+          throw new Error((data && data.error) || 'Unable to load available slots.');
+        }
+        var slots = mode === 'zoom' ? (data.availableSlots || []) : (data.slots || []);
+        state.slotPanel = { mode: mode, loading: false, slots: slots };
+        render();
+      } catch (err) {
+        state.slotPanel = null;
+        setNotice((err && err.message) || 'Failed to check slots.', true);
+        render();
+      }
+    }
+
+    var calBtn = el('lorCalSlotsBtn');
+    if (calBtn) calBtn.addEventListener('click', function () { openSlotPicker('calendar'); });
+
+    var zoomBtn = el('lorZoomSlotsBtn');
+    if (zoomBtn) zoomBtn.addEventListener('click', function () { openSlotPicker('zoom'); });
+
+    var closeSlotBtn = el('lorCloseSlotPanel');
+    if (closeSlotBtn) {
+      closeSlotBtn.addEventListener('click', function () {
+        state.slotPanel = null;
+        render();
+      });
+    }
+
+    stage.querySelectorAll('[data-book-slot-iso]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        if (!state.activeOutreach) return;
+        var iso = btn.getAttribute('data-book-slot-iso');
+        var mode = btn.getAttribute('data-book-slot-mode');
+        state.slotPanel = { mode: mode, loading: true, slots: [] };
+        render();
+        try {
+          var endpoint = mode === 'zoom' ? '/api/lorraine/zoom' : '/api/lorraine/calendar';
+          var payload = {
+            action: mode === 'zoom' ? 'book-meeting' : 'book-event',
+            leadId: state.activeOutreach.lead.id,
+            startIso: iso,
+            durationMin: 30,
+          };
+          var resp = await fetch(endpoint, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          var data = await resp.json().catch(function () { return {}; });
+          if (!resp.ok || !data.ok) {
+            throw new Error((data && data.error) || 'Booking failed.');
+          }
+          if (data.user) state.user = data.user;
+          state.slotPanel = {
+            mode: mode,
+            loading: false,
+            booked: data.meeting || data.event || { clientName: state.activeOutreach.lead.business || 'Lead', timeLabel: iso },
+          };
+          refreshReminders();
+          render();
+        } catch (err) {
+          state.slotPanel = null;
+          setNotice((err && err.message) || 'Could not book slot.', true);
+          render();
+        }
+      });
+    });
+
+    var nextBtn = el('lorNextLeadBtn');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        advanceLeadAndRunPostCall(false);
+      });
+    }
+
+    var endBtn = el('lorEndQueueBtn');
+    if (endBtn) {
+      endBtn.addEventListener('click', function () {
+        advanceLeadAndRunPostCall(true);
+      });
+    }
+
+    var transForm = el('lorTranscriptForm');
+    if (transForm) {
+      transForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var inp = el('lorTranscriptInput');
+        if (!inp || !inp.value.trim()) return;
+        if (global.LorraineW3) global.LorraineW3.appendManualLine(inp.value.trim());
+        inp.value = '';
+      });
+    }
+  }
+
+  function categoryBadgeHtml(lead) {
+    var cat = String(lead.leadCategory || 'New');
+    var lower = cat.toLowerCase();
+    var cls = lower === 'hot' ? 'is-hot' : lower === 'ice' ? 'is-ice' : lower === 'warm' ? 'is-warm' : '';
+    return '<span class="lor-chip ' + cls + '">' + esc(cat) + '</span>';
+  }
+
+  function renderContainerView(stage, viewKey) {
+    var all = filterBucketLeads(viewKey);
+    var q = state.searchQuery.trim().toLowerCase();
+    var list = q
+      ? all.filter(function (l) {
+          return (
+            String(l.business || '').toLowerCase().indexOf(q) !== -1 ||
+            String(l.name || '').toLowerCase().indexOf(q) !== -1 ||
+            String(l.phone || '').toLowerCase().indexOf(q) !== -1 ||
+            String(l.email || '').toLowerCase().indexOf(q) !== -1 ||
+            String(l.location || '').toLowerCase().indexOf(q) !== -1
+          );
+        })
+      : all;
+
+    var hasChannelActions = viewKey === 'for_follow_up' || viewKey === 'ice_clients';
+    var containerApiKey = viewKey === 'for_follow_up' ? 'follow_up' : 'ice';
+    var headingMap = {
+      the_leads: 'The Leads (' + all.length + ')',
+      for_follow_up: 'For Follow-Up (' + all.length + ')',
+      ice_clients: 'Cold Clients (' + all.length + ')',
+    };
+
+    var rowsHtml = list.length
+      ? list.map(function (lead) {
+          var expanded = state.expandedLeadId === lead.id;
+          var meta = [lead.name, lead.phone, lead.email, lead.location].filter(Boolean).join(' · ');
+          var script = lead.callScript || {};
+          return (
+            '<div class="lor-lead-row" data-lead-id="' + esc(lead.id) + '">' +
+              '<div class="lor-lead-top">' +
+                '<div style="min-width:0;cursor:pointer" data-toggle-lead="' + esc(lead.id) + '">' +
+                  '<div class="lor-lead-name">' + esc(lead.business || lead.name || 'Prospect') + '</div>' +
+                  '<div class="lor-lead-sub">' + esc(meta || 'No contact details') + '</div>' +
+                '</div>' +
+                '<div class="lor-action-bar">' +
+                  categoryBadgeHtml(lead) +
+                  (hasChannelActions
+                    ? '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="call" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto Call</button>' +
+                      '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="sms" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto SMS</button>' +
+                      '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="email" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto Email</button>'
+                    : '') +
+                '</div>' +
+              '</div>' +
+              (expanded
+                ? '<div class="lor-lead-detail">' +
+                    (script.opening ? '<div><strong>Pitch:</strong> ' + esc(script.opening + ' ' + (script.hook || '')) + '</div>' : '') +
+                    (lead.last_topic ? '<div><strong>Note:</strong> ' + esc(lead.last_topic) + '</div>' : '') +
+                    (lead.followupLabel ? '<div><strong>Follow-Up Call:</strong> ' + esc(lead.followupLabel) + '</div>' : '') +
+                    (lead.appointmentAt ? '<div><strong>Video Appointment:</strong> ' + esc(lead.appointmentAt) + '</div>' : '') +
+                    (lead.transcript ? '<div><strong>Transcript:</strong> ' + esc(lead.transcript) + '</div>' : '') +
+                  '</div>'
+                : '') +
+            '</div>'
+          );
+        }).join('')
+      : '<div class="lor-lead-row"><div class="lor-muted">No leads here yet. Run a prompt from the main screen to populate leads.</div></div>';
+
+    stage.innerHTML =
+      '<div class="lor-canvas">' +
+        '<div class="lor-container-head">' +
+          '<h1 class="lor-title">' + esc(headingMap[viewKey]) + '</h1>' +
+          (hasChannelActions
+            ? '<div class="lor-action-bar">' +
+                '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" data-batch-ch="call"' + (!all.length || state.batchBusy ? ' disabled' : '') + '>Auto Call</button>' +
+                '<button type="button" class="lor-btn lor-btn-sm" data-batch-ch="sms"' + (!all.length || state.batchBusy ? ' disabled' : '') + '>Auto SMS</button>' +
+                '<button type="button" class="lor-btn lor-btn-sm" data-batch-ch="email"' + (!all.length || state.batchBusy ? ' disabled' : '') + '>Auto Email</button>' +
+              '</div>'
+            : '') +
+        '</div>' +
+        '<input id="lorSearchInput" class="lor-input" type="text" placeholder="Filter by business, contact, phone, email, or city..." value="' + esc(state.searchQuery) + '" />' +
+        '<div class="lor-list">' + rowsHtml + '</div>' +
+      '</div>';
+
+    var searchEl = el('lorSearchInput');
+    if (searchEl) {
+      searchEl.addEventListener('input', function (e) {
+        state.searchQuery = e.target.value || '';
+        renderContainerView(stage, viewKey);
+        var nextSearch = el('lorSearchInput');
+        if (nextSearch) {
+          nextSearch.focus();
+          nextSearch.setSelectionRange(state.searchQuery.length, state.searchQuery.length);
+        }
+      });
+    }
+
+    stage.querySelectorAll('[data-toggle-lead]').forEach(function (node) {
+      node.addEventListener('click', function () {
+        var id = node.getAttribute('data-toggle-lead');
+        state.expandedLeadId = state.expandedLeadId === id ? '' : id;
+        renderContainerView(stage, viewKey);
+      });
+    });
+
+    async function triggerContainerChannel(channel, leadIds) {
+      if (state.batchBusy) return;
+      state.batchBusy = true;
+      renderContainerView(stage, viewKey);
+      try {
+        var res = await global.LorraineW2.runContainerAction(containerApiKey, channel, leadIds);
+        state.batchBusy = false;
+        if (channel === 'call') {
+          var queue = res.queue || [];
+          if (!queue.length) {
+            setNotice('No dialable phone numbers found.', true);
+            renderContainerView(stage, viewKey);
+            return;
+          }
+          state.activeView = 'chat';
+          state.running = true;
+          state.queue = queue;
+          appendStreamItem({
+            type: 'prep',
+            tag: 'Container · Auto Call',
+            text: 'Starting Auto Call sequence for ' + queue.length + ' lead(s).',
+          });
+          updateChrome();
+          startActiveLeadOutreach(0);
+          return;
+        }
+        if (res.user) state.user = res.user;
+        updateChrome();
+        setNotice(
+          channel.toUpperCase() + ': ' + (res.sent || 0) + ' sent, ' + (res.skipped || 0) + ' skipped.',
+          false
+        );
+        renderContainerView(stage, viewKey);
+      } catch (err) {
+        state.batchBusy = false;
+        setNotice((err && err.message) || 'Batch action failed.', true);
+        renderContainerView(stage, viewKey);
+      }
+    }
+
+    stage.querySelectorAll('[data-batch-ch]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        triggerContainerChannel(btn.getAttribute('data-batch-ch'));
+      });
+    });
+
+    stage.querySelectorAll('[data-lead-act]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        triggerContainerChannel(btn.getAttribute('data-lead-act'), [btn.getAttribute('data-id')]);
+      });
+    });
+  }
+
+  function renderFiltersView(stage) {
+    if (!global.LorraineFiltersTab) {
+      stage.innerHTML = '<div class="lor-canvas"><p class="lor-muted">Filters unavailable.</p></div>';
+      return;
+    }
+    global.LorraineFiltersTab.render(stage, {
+      groups: state.filterGroups || [],
+      focusedGroupId: state.focusedGroupId || '',
+      batchBusy: state.batchBusy,
+      onFocus: function (groupId) {
+        state.focusedGroupId = state.focusedGroupId === groupId ? '' : groupId;
+        render();
+      },
+      onLeave: function (groupId) {
+        state.filterGroups = global.LorraineFiltersTab.removeGroup(getUserEmail(), groupId);
+        if (state.focusedGroupId === groupId) state.focusedGroupId = '';
+        updateChrome();
+        render();
+      },
+      onRunAction: async function (channel, leadIds) {
+        if (state.batchBusy || !global.LorraineW2) return;
+        state.batchBusy = true;
+        render();
+        try {
+          var res = await global.LorraineW2.runContainerAction('leads', channel, leadIds);
+          state.batchBusy = false;
+          if (channel === 'call') {
+            var queue = (res && res.queue) || [];
+            if (!queue.length) {
+              setNotice('No dialable phone numbers found.', true);
+              render();
+              return;
+            }
+            state.activeView = 'chat';
+            state.running = true;
+            state.queue = queue;
+            appendStreamItem({
+              type: 'prep',
+              tag: 'Filters · Auto Call',
+              text: 'Starting Auto Call sequence for ' + queue.length + ' lead(s).',
+            });
+            updateChrome();
+            startActiveLeadOutreach(0);
+            return;
+          }
+          if (res && res.user) state.user = res.user;
+          updateChrome();
+          setNotice(
+            channel.toUpperCase() + ': ' + ((res && res.sent) || 0) + ' sent, ' + ((res && res.skipped) || 0) + ' skipped.',
+            false
+          );
+          render();
+        } catch (err) {
+          state.batchBusy = false;
+          setNotice((err && err.message) || 'Action failed.', true);
+          render();
+        }
+      },
+    });
+  }
+
+  function buildCtx() {
+    return {
+      state: state,
+      setNotice: setNotice,
+      refreshState: refreshState,
+      applyUser: function (nextUser) {
+        state.user = nextUser;
+        state.authenticated = Boolean(nextUser);
+        syncFilterGroupsFromStorage();
+        updateChrome();
+        render();
+      },
+    };
+  }
+
+  function renderSleepModeView(stage) {
+    var autoMsgOn = Boolean(state.sleepAutoMsg);
+    var autoEmailOn = Boolean(state.sleepAutoEmail);
+
+    stage.innerHTML =
+      '<div class="lor-sleep-wrap">' +
+        '<div class="lor-sleep-grid">' +
+          '<button type="button" class="lor-sleep-card' + (autoMsgOn ? ' is-on' : '') + '" id="sleepAutoMsgCard">' +
+            '<span class="lor-sleep-card-head">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
+              '<span class="lor-sleep-card-title">Run Auto Msg</span>' +
+            '</span>' +
+            '<span class="lor-sleep-card-state">' + (autoMsgOn ? 'Active' : 'Idle') + '</span>' +
+          '</button>' +
+          '<button type="button" class="lor-sleep-card' + (autoEmailOn ? ' is-on' : '') + '" id="sleepAutoEmailCard">' +
+            '<span class="lor-sleep-card-head">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>' +
+              '<span class="lor-sleep-card-title">Run Auto Email</span>' +
+            '</span>' +
+            '<span class="lor-sleep-card-state">' + (autoEmailOn ? 'Active' : 'Idle') + '</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+
+    var msgBtn = el('sleepAutoMsgCard');
+    if (msgBtn) {
+      msgBtn.addEventListener('click', function () {
+        state.sleepAutoMsg = !state.sleepAutoMsg;
+        render();
+      });
+    }
+
+    var emailBtn = el('sleepAutoEmailCard');
+    if (emailBtn) {
+      emailBtn.addEventListener('click', function () {
+        state.sleepAutoEmail = !state.sleepAutoEmail;
+        render();
+      });
+    }
+  }
+
+  function renderClonesView(stage) {
+    var isMillions = global.LorraineW5 && global.LorraineW5.isMillionsEnabled(state.user);
+    if (!isMillions) {
+      stage.innerHTML =
+        '<div class="lor-canvas">' +
+          '<div class="lor-step-card">' +
+            '<div class="lor-step-head">' +
+              '<span class="lor-step-tag">Millions Tier</span>' +
+              '<span class="lor-chip">2x Clones</span>' +
+            '</div>' +
+            '<h1 class="lor-title">Parallel Self-Clones (CLONE_1 &amp; CLONE_2)</h1>' +
+            '<p class="lor-muted">Activate Millions to spawn two autonomous clones running research, concurrent outreach, and live routing in parallel with day-of video reminders.</p>' +
+            (state.isAdmin
+              ? '<div class="lor-action-bar">' +
+                  '<button type="button" id="lorUnlockMillionsBtn" class="lor-btn lor-btn-primary">Activate Millions (2x Clones)</button>' +
+                '</div>'
+              : '<form id="lorUnlockMillionsForm" class="lor-stack" style="margin-top:4px;" novalidate>' +
+                  '<input id="lorMillionsAdminPass" class="lor-input" type="password" placeholder="Enter admin passcode" autocomplete="off" required />' +
+                  '<div class="lor-action-bar">' +
+                    '<button type="submit" id="lorUnlockMillionsBtn" class="lor-btn lor-btn-primary">Unlock Millions</button>' +
+                  '</div>' +
+                '</form>') +
+          '</div>' +
+        '</div>';
+
+      var unlockBtn = el('lorUnlockMillionsBtn');
+      if (state.isAdmin && unlockBtn) {
+        unlockBtn.addEventListener('click', async function () {
+          unlockBtn.disabled = true;
+          try {
+            var resp = await fetch('/api/lorraine/auth', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'set-tier', tier: 't4_millions' }),
+            });
+            var data = await resp.json().catch(function () { return {}; });
+            if (!resp.ok || !data.ok) throw new Error((data && data.error) || 'Unable to activate Millions.');
+            if (data.user) state.user = data.user;
+            updateChrome();
+            setNotice('Millions · 2x Clones active.', false);
+            render();
+          } catch (err) {
+            unlockBtn.disabled = false;
+            setNotice((err && err.message) || 'Activation failed.', true);
+          }
+        });
+      }
+
+      var unlockForm = el('lorUnlockMillionsForm');
+      if (unlockForm) {
+        unlockForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          var passEl = el('lorMillionsAdminPass');
+          var pw = passEl ? passEl.value : '';
+          if (!pw) {
+            setNotice('Enter admin passcode.', true);
+            if (passEl) passEl.focus();
+            return;
+          }
+          if (unlockBtn) unlockBtn.disabled = true;
+          try {
+            var resp = await fetch('/api/lorraine/auth', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'set-tier', tier: 't4_millions', adminPasscode: pw }),
+            });
+            var data = await resp.json().catch(function () { return {}; });
+            if (!resp.ok || !data.ok) throw new Error((data && data.error) || 'Invalid admin passcode.');
+            state.isAdmin = true;
+            if (data.user) state.user = data.user;
+            updateChrome();
+            setNotice('Millions · 2x Clones active.', false);
+            render();
+          } catch (err) {
+            if (unlockBtn) unlockBtn.disabled = false;
+            setNotice((err && err.message) || 'Invalid admin passcode.', true);
+          }
+        });
+      }
+      return;
+    }
+
+    var latestGroup = (state.filterGroups && state.filterGroups[0]) || null;
+    var defaultPrompt = (latestGroup && latestGroup.prompt) || '';
+    var c1 = state.clones.CLONE_1 || { status: 'Ready', detail: 'Idle' };
+    var c2 = state.clones.CLONE_2 || { status: 'Ready', detail: 'Idle' };
+
+    stage.innerHTML =
+      '<div class="lor-canvas">' +
+        '<div class="lor-step-card">' +
+          '<div class="lor-step-head">' +
+            '<span class="lor-step-tag">Millions · 2x Parallel Clones</span>' +
+            '<span class="lor-chip is-live">Unlocked</span>' +
+          '</div>' +
+          '<form id="lorClonesForm" class="lor-inline-form">' +
+            '<input id="lorClonesPrompt" class="lor-input" type="text" placeholder="Target audience or city for 2x clones..." value="' + esc(defaultPrompt) + '" />' +
+            '<button type="submit" class="lor-btn lor-btn-primary" id="lorLaunchClonesBtn">Launch 2x Clones</button>' +
+          '</form>' +
+        '</div>' +
+        '<div class="lor-clone-grid">' +
+          '<div class="lor-clone-card">' +
+            '<div class="lor-step-head">' +
+              '<span class="lor-step-tag">CLONE_1</span>' +
+              '<span class="lor-chip ' + (c1.done ? 'is-ok' : (state.running ? 'is-live' : '')) + '">' + esc(c1.status) + '</span>' +
+            '</div>' +
+            '<div class="lor-muted">' + esc(c1.detail) + '</div>' +
+          '</div>' +
+          '<div class="lor-clone-card">' +
+            '<div class="lor-step-head">' +
+              '<span class="lor-step-tag">CLONE_2</span>' +
+              '<span class="lor-chip ' + (c2.done ? 'is-ok' : (state.running ? 'is-live' : '')) + '">' + esc(c2.status) + '</span>' +
+            '</div>' +
+            '<div class="lor-muted">' + esc(c2.detail) + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    var clonesForm = el('lorClonesForm');
+    if (clonesForm) {
+      clonesForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var inp = el('lorClonesPrompt');
+        var prompt = inp ? inp.value.trim() : '';
+        if (!prompt) {
+          setNotice('Enter a target prompt to launch 2x clones.', true);
+          return;
+        }
+        state.clones = {
+          CLONE_1: { status: 'Starting...', detail: prompt },
+          CLONE_2: { status: 'Starting...', detail: prompt },
+        };
+        render();
+        global.LorraineW5.dispatchClones({
+          prompt: prompt,
+          maxClones: 2,
+          onLaneUpdate: function (cid, info) {
+            state.clones[cid] = info;
+            if (state.activeView === 'clones' || state.activeView === 'chat') render();
+          },
+          onUserUpdate: function (nextUser) {
+            state.user = nextUser;
+            updateChrome();
+            refreshReminders();
+          },
+        });
+      });
+    }
+  }
+
+  function render() {
+    var stage = el('mainStage');
+    if (!stage) return;
+    updateChrome();
+
+    if (state.loading) {
+      stage.innerHTML =
+        '<div class="lor-center-box">' +
+          '<div class="lor-pulse-line"></div>' +
+          '<p class="lor-muted">Loading...</p>' +
+        '</div>';
+      return;
+    }
+
+    var ctx = buildCtx();
+
+    if (!state.trialUnlocked) {
+      global.LorraineAuth.renderTrialGate(stage, ctx);
+      return;
+    }
+
+    if (!state.authenticated) {
+      global.LorraineAuth.renderGuest(stage, ctx);
+      return;
+    }
+
+    if (state.activeView === 'account') {
+      global.LorraineAuth.renderAccount(stage, ctx);
+      return;
+    }
+
+    if (state.activeView === 'filters') {
+      renderFiltersView(stage);
+      return;
+    }
+
+    if (state.activeView === 'sleep_mode') {
+      renderSleepModeView(stage);
+      return;
+    }
+
+    if (state.activeView === 'clones') {
+      renderClonesView(stage);
+      return;
+    }
+
+    if (state.activeView === 'the_leads' || state.activeView === 'for_follow_up' || state.activeView === 'ice_clients') {
+      renderContainerView(stage, state.activeView);
+      return;
+    }
+
+    renderChatView(stage);
+  }
+
+  async function refreshState() {
+    try {
+      var results = await Promise.all([
+        fetch('/api/lorraine/trial', { method: 'GET', credentials: 'same-origin', headers: { Accept: 'application/json' } }),
+        fetch('/api/lorraine/auth', { method: 'GET', credentials: 'same-origin', headers: { Accept: 'application/json' } }),
+      ]);
+      var trialData = await results[0].json().catch(function () { return {}; });
+      var authData = await results[1].json().catch(function () { return {}; });
+
+      state.loading = false;
+      state.trialUnlocked = Boolean(results[0].ok && trialData && trialData.valid && !trialData.expired);
+      state.trialExpired = Boolean(trialData && trialData.expired);
+      state.trialRemainingMs = Number(trialData && trialData.remainingMs) || 0;
+      state.earlyAccessJoined = Number(trialData && trialData.earlyAccessJoined) || 0;
+      state.dbConfigured = authData.dbConfigured !== false;
+      state.oauthConfigured = Boolean(authData.oauthConfigured);
+      state.authenticated = Boolean(authData.authenticated && authData.user);
+      state.user = authData.user || null;
+      state.isAdmin = Boolean((trialData && trialData.isAdmin) || (authData && authData.isAdmin));
+
+      if (!state.trialUnlocked && state.requestedAdmin && global.LorraineAuth && typeof global.LorraineAuth.setGateView === 'function') {
+        global.LorraineAuth.setGateView('admin-login');
+        state.requestedAdmin = false;
+      }
+
+      if (state.trialUnlocked && state.authenticated && state.user && state.requestedTier) {
+        var targetTier = state.requestedTier;
+        state.requestedTier = '';
+        if (getUserTierId(state.user) !== targetTier) {
+          if (targetTier !== 't1_basic' && !state.isAdmin) {
+            state.activeView = 'account';
+            if (global.LorraineAuth && typeof global.LorraineAuth.promptTierPasscode === 'function') {
+              global.LorraineAuth.promptTierPasscode(targetTier);
+            }
+          } else {
+            try {
+              var tierResp = await fetch('/api/lorraine/auth', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'set-tier', tier: targetTier }),
+              });
+              var tierData = await tierResp.json().catch(function () { return {}; });
+              if (tierResp.ok && tierData && tierData.user) {
+                state.user = tierData.user;
+                setNotice(getTierLabel(targetTier) + ' plan active.', false);
+              }
+            } catch (_tierErr) {
+              // Keep current tier if switch fails silently
+            }
+          }
+        }
+      }
+
+      syncFilterGroupsFromStorage();
+
+      render();
+      refreshReminders();
+    } catch (_err) {
+      state.loading = false;
+      setNotice('Connection failed.', true);
+      render();
+    }
+  }
+
+  function checkQueryFeedback() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var oauth = params.get('oauth');
+      var tierParam = params.get('tier') || params.get('plan');
+      var adminParam = params.get('admin');
+      var changed = false;
+
+      if (tierParam) {
+        var norm = normalizeClientTier(tierParam);
+        if (norm) state.requestedTier = norm;
+        changed = true;
+      }
+      if (adminParam === '1' || adminParam === 'true') {
+        state.requestedAdmin = true;
+        changed = true;
+      }
+      if (oauth === 'connected') {
+        setNotice('Google connected.', false);
+        changed = true;
+      } else if (oauth === 'error') {
+        setNotice('Google sign-in failed: ' + (params.get('reason') || 'Cancelled'), true);
+        changed = true;
+      }
+      if (changed) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    } catch (_e) {
+      // Ignore query parse issues
+    }
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('[data-nav]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-nav');
+        if (!target) return;
+        state.activeView = target;
+        state.searchQuery = '';
+        closeMobileSidebar();
+        render();
+      });
+    });
+
+    var newRunBtn = el('newRunBtn');
+    if (newRunBtn) {
+      newRunBtn.addEventListener('click', function () {
+        if (state.running) stopPipeline();
+        state.stream = [];
+        state.clones = {};
+        state.activeView = 'chat';
+        closeMobileSidebar();
+        render();
+        var inp = el('promptInput');
+        if (inp) inp.focus();
+      });
+    }
+
+    var openBtn = el('openSidebarBtn');
+    if (openBtn) openBtn.addEventListener('click', openMobileSidebar);
+
+    var closeBtn = el('closeSidebarBtn');
+    if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
+
+    var backdrop = el('sidebarBackdrop');
+    if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
+
+    var stopBtn = el('stopRunBtn');
+    if (stopBtn) stopBtn.addEventListener('click', stopPipeline);
+
+    var runBtn = el('runBtn');
+    var promptInput = el('promptInput');
+
+    if (runBtn && promptInput) {
+      runBtn.addEventListener('click', function () {
+        handleRun(promptInput.value);
+      });
+      promptInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleRun(promptInput.value);
+        }
+      });
+      promptInput.addEventListener('input', function () {
+        promptInput.style.height = 'auto';
+        promptInput.style.height = Math.min(140, promptInput.scrollHeight) + 'px';
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    checkQueryFeedback();
+    bindEvents();
+    refreshState();
+    reminderTimer = setInterval(refreshReminders, 5 * 60 * 1000);
+  });
+})(window);

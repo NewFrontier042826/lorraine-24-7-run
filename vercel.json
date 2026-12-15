@@ -1,0 +1,25 @@
+{
+  "crons": [
+    {
+      "path": "/api/lorraine/cron",
+      "schedule": "0 0 * * *"
+    }
+  ],
+  "routes": [
+    {
+      "src": "^/pricing/?$",
+      "dest": "/pricing.html"
+    },
+    {
+      "src": "^/landing/?$",
+      "dest": "/landing.html"
+    },
+    {
+      "src": "^/app/?$",
+      "dest": "/index.html"
+    },
+    {
+      "handle": "filesystem"
+    }
+  ]
+}
