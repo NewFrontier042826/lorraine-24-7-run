@@ -12,6 +12,9 @@
     education: '',
     contact: '',
     earlySuccess: '',
+    earlyRequestId: '',
+    earlyCode: '',
+    earlyPollTimer: null,
     adminCodes: [],
     adminRequests: [],
     generatedCode: '',
@@ -135,8 +138,13 @@
 
       var eaBack = stage.querySelector('#lorEaBack');
       if (eaBack) eaBack.addEventListener('click', function () {
+        if (ui.earlyPollTimer) {
+          clearInterval(ui.earlyPollTimer);
+          ui.earlyPollTimer = null;
+        }
         ui.error = '';
         ui.earlySuccess = '';
+        ui.earlyRequestId = '';
         ui.earlyCode = '';
         ui.gateView = 'code';
         renderTrialGate(stage, ctx);
@@ -188,8 +196,45 @@
             st.trialBusy = false;
             ui.education = '';
             ui.contact = '';
+            ui.earlyRequestId = (res && res.requestId) ? String(res.requestId) : '';
             ui.earlyCode = (res && res.code) ? String(res.code) : '';
-            ui.earlySuccess = (res && res.message) || 'Request sent. You will receive your personal expiring code shortly.';
+            ui.earlySuccess = (res && res.message) || 'Request sent. Waiting for approval...';
+            if (ui.earlyPollTimer) {
+              clearInterval(ui.earlyPollTimer);
+              ui.earlyPollTimer = null;
+            }
+            if (ui.earlyRequestId && !ui.earlyCode) {
+              ui.earlyPollTimer = setInterval(async function () {
+                if (ui.gateView !== 'early-access' || !ui.earlyRequestId) {
+                  clearInterval(ui.earlyPollTimer);
+                  ui.earlyPollTimer = null;
+                  return;
+                }
+                try {
+                  var pollRes = await fetch('/api/lorraine/trial?earlyRequestId=' + encodeURIComponent(ui.earlyRequestId), {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json' },
+                  });
+                  var pollData = await pollRes.json().catch(function () { return {}; });
+                  if (pollData && pollData.status === 'approved' && pollData.code) {
+                    clearInterval(ui.earlyPollTimer);
+                    ui.earlyPollTimer = null;
+                    ui.earlyCode = String(pollData.code);
+                    ui.earlySuccess = 'Approved! Your personal invite code is ready. Copy it and click Back to unlock.';
+                    renderTrialGate(stage, ctx);
+                  } else if (pollData && pollData.status === 'declined') {
+                    clearInterval(ui.earlyPollTimer);
+                    ui.earlyPollTimer = null;
+                    ui.earlySuccess = '';
+                    ui.error = 'Your early access request was declined.';
+                    renderTrialGate(stage, ctx);
+                  }
+                } catch (_pollErr) {
+                  // keep polling quietly
+                }
+              }, 3000);
+            }
             renderTrialGate(stage, ctx);
           } catch (err) {
             st.trialBusy = false;
