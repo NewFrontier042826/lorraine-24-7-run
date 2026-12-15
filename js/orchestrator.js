@@ -5,6 +5,7 @@
   var state = {
     loading: true,
     trialUnlocked: false,
+    forceInviteGate: false,
     trialExpired: false,
     trialRemainingMs: 0,
     trialBusy: false,
@@ -140,7 +141,7 @@
     var accountLabel = el('accountLabel');
     var reminderBar = el('dayReminderBar');
 
-    var ready = Boolean(state.trialUnlocked && state.authenticated && state.user);
+    var ready = Boolean(state.trialUnlocked && !state.forceInviteGate && state.authenticated && state.user);
 
     if (sidebar) sidebar.classList.toggle('hidden', !ready);
     if (openBtn) openBtn.classList.toggle('hidden', !ready);
@@ -1235,7 +1236,7 @@
 
     var ctx = buildCtx();
 
-    if (!state.trialUnlocked) {
+    if (!state.trialUnlocked || state.forceInviteGate) {
       global.LorraineAuth.renderTrialGate(stage, ctx);
       return;
     }
@@ -1344,7 +1345,13 @@
       var oauth = params.get('oauth');
       var tierParam = params.get('tier') || params.get('plan');
       var adminParam = params.get('admin');
+      var inviteParam = params.get('invite');
       var changed = false;
+
+      if (inviteParam === '1' || inviteParam === 'true') {
+        state.forceInviteGate = true;
+        changed = true;
+      }
 
       if (tierParam) {
         var norm = normalizeClientTier(tierParam);

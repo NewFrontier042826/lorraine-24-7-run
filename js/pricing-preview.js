@@ -31,7 +31,7 @@
       ctaTitle: 'Start with clean, structured outreach.',
       ctaSub: 'Radial filter discovery, ready pitch scripts, and 5-day follow-up tracking in one workspace.',
       ctaLabel: 'Join the early access',
-      ctaHref: '/app/?tier=t1_basic',
+      ctaHref: '/app/?tier=t1_basic&invite=1',
       scenes: [
         {
           step: 'Step 01 · Navigation',

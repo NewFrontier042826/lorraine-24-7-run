@@ -295,6 +295,7 @@
             var res = await postJson('/api/lorraine/trial', { action: 'admin-enter' });
             st.trialBusy = false;
             st.trialUnlocked = true;
+            st.forceInviteGate = false;
             st.trialExpired = false;
             st.trialRemainingMs = Number(res && res.remainingMs) || 0;
             ui.gateView = 'code';
@@ -385,7 +386,7 @@
         '</form>' +
         '<button type="button" id="lorJoinEarlyBtn" class="lor-btn" style="margin-top:8px;width:100%;" ' + (st.trialBusy ? 'disabled' : '') + '>Join for an early access</button>' +
         '<div class="lor-muted" style="font-size:12px;margin-top:6px;">' + esc(String(st.earlyAccessJoined || 0)) + '/10 private access</div>' +
-        '<button type="button" id="lorAdminBtn" class="lor-btn" style="margin-top:8px;width:100%;opacity:0.75;font-size:12px;" ' + (st.trialBusy ? 'disabled' : '') + '>ADMIN</button>' +
+        '<button type="button" id="lorAdminBtn" class="lor-btn" style="margin-top:8px;width:100%;opacity:0.75;font-size:12px;" ' + (st.trialBusy ? 'disabled' : '') + '>Admin Door</button>' +
       '</div>';
 
     var joinBtn = stage.querySelector('#lorJoinEarlyBtn');
@@ -436,6 +437,7 @@
             return;
           }
           st.trialUnlocked = true;
+          st.forceInviteGate = false;
           st.trialExpired = false;
           st.trialRemainingMs = Number(data.remainingMs) || 0;
           ctx.setNotice('Access unlocked.', false);
