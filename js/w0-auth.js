@@ -129,7 +129,10 @@
           ) : (
             '<form id="lorEarlyAccessForm" class="lor-stack" novalidate>' +
               '<input id="lorEaNickname" class="lor-input" type="text" placeholder="Nickname" value="' + esc(ui.nickname) + '" ' + (st.trialBusy ? 'disabled' : '') + ' />' +
-              '<input id="lorEaEducation" class="lor-input" type="text" placeholder="Educational background besides sales" value="' + esc(ui.education) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
+              '<div style="display:flex;gap:8px;align-items:center;">' +
+                '<input id="lorEaEducation" class="lor-input" type="text" placeholder="Educational background besides sales" value="' + esc(ui.education) + '" style="flex:1;min-width:0;" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
+                '<input id="lorEaYears" class="lor-input" type="number" min="0" max="99" placeholder="Years" value="' + esc(ui.years || '') + '" style="width:84px;flex-shrink:0;" ' + (st.trialBusy ? 'disabled' : '') + ' />' +
+              '</div>' +
               '<input id="lorEaContact" class="lor-input" type="email" placeholder="Email" value="' + esc(ui.contact) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
               '<button type="submit" class="lor-btn lor-btn-primary" ' + (st.trialBusy ? 'disabled' : '') + '>' +
                 (st.trialBusy ? 'Sending...' : 'Request Early Access') +
@@ -174,9 +177,11 @@
           if (st.trialBusy) return;
           var nickEl = stage.querySelector('#lorEaNickname');
           var eduEl = stage.querySelector('#lorEaEducation');
+          var yrsEl = stage.querySelector('#lorEaYears');
           var conEl = stage.querySelector('#lorEaContact');
           ui.nickname = nickEl ? nickEl.value.trim() : '';
           ui.education = eduEl ? eduEl.value.trim() : '';
+          ui.years = yrsEl ? yrsEl.value.trim() : '';
           ui.contact = conEl ? conEl.value.trim() : '';
           if (!ui.education) {
             ui.error = 'Enter your educational background besides sales.';
@@ -197,11 +202,13 @@
               action: 'early-access',
               nickname: ui.nickname,
               education: ui.education,
+              years: ui.years,
               contact: ui.contact,
             });
             st.trialBusy = false;
             ui.nickname = '';
             ui.education = '';
+            ui.years = '';
             ui.contact = '';
             ui.earlyRequestId = (res && res.requestId) ? String(res.requestId) : '';
             ui.earlyCode = (res && res.code) ? String(res.code) : '';
