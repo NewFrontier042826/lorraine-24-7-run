@@ -9,6 +9,7 @@
     email: '',
     password: '',
     name: '',
+    nickname: '',
     education: '',
     contact: '',
     earlySuccess: '',
@@ -17,6 +18,7 @@
     earlyPollTimer: null,
     adminCodes: [],
     adminRequests: [],
+    registeredUsers: [],
     generatedCode: '',
     pendingTier: '',
     busy: false,
@@ -126,6 +128,7 @@
             '<button type="button" id="lorEaBack" class="lor-btn" style="width:100%;">Back</button>'
           ) : (
             '<form id="lorEarlyAccessForm" class="lor-stack" novalidate>' +
+              '<input id="lorEaNickname" class="lor-input" type="text" placeholder="Nickname" value="' + esc(ui.nickname) + '" ' + (st.trialBusy ? 'disabled' : '') + ' />' +
               '<input id="lorEaEducation" class="lor-input" type="text" placeholder="Educational background besides sales" value="' + esc(ui.education) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
               '<input id="lorEaContact" class="lor-input" type="email" placeholder="Email" value="' + esc(ui.contact) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
               '<button type="submit" class="lor-btn lor-btn-primary" ' + (st.trialBusy ? 'disabled' : '') + '>' +
@@ -169,8 +172,10 @@
         eaForm.addEventListener('submit', async function (e) {
           e.preventDefault();
           if (st.trialBusy) return;
+          var nickEl = stage.querySelector('#lorEaNickname');
           var eduEl = stage.querySelector('#lorEaEducation');
           var conEl = stage.querySelector('#lorEaContact');
+          ui.nickname = nickEl ? nickEl.value.trim() : '';
           ui.education = eduEl ? eduEl.value.trim() : '';
           ui.contact = conEl ? conEl.value.trim() : '';
           if (!ui.education) {
@@ -190,10 +195,12 @@
           try {
             var res = await postJson('/api/lorraine/trial', {
               action: 'early-access',
+              nickname: ui.nickname,
               education: ui.education,
               contact: ui.contact,
             });
             st.trialBusy = false;
+            ui.nickname = '';
             ui.education = '';
             ui.contact = '';
             ui.earlyRequestId = (res && res.requestId) ? String(res.requestId) : '';
@@ -241,6 +248,120 @@
             ui.error = err.message || 'Could not send request.';
             renderTrialGate(stage, ctx);
           }
+        });
+      }
+      return;
+    }
+
+    if (ui.gateView === 'registered-auth') {
+      stage.innerHTML =
+        '<div class="lor-center-box">' +
+          '<span class="lor-step-tag">Restricted</span>' +
+          '<h1 class="lor-title">View registered</h1>' +
+          '<p class="lor-muted">Enter admin passcode to view registered emails and nicknames.</p>' +
+          (ui.error ? '<div class="lor-err">' + esc(ui.error) + '</div>' : '') +
+          '<form id="lorRegAuthForm" class="lor-stack" novalidate>' +
+            passFieldHtml('<input id="lorRegAdminPass" class="lor-input" type="password" placeholder="Admin passcode" autocomplete="off" ' + (st.trialBusy ? 'disabled' : '') + ' required />', st.trialBusy) +
+            '<button type="submit" class="lor-btn lor-btn-primary" ' + (st.trialBusy ? 'disabled' : '') + '>' +
+              (st.trialBusy ? 'Verifying...' : 'View registered') +
+            '</button>' +
+            '<button type="button" id="lorRegAuthBack" class="lor-btn" ' + (st.trialBusy ? 'disabled' : '') + '>Back</button>' +
+          '</form>' +
+        '</div>';
+
+      var regPass = stage.querySelector('#lorRegAdminPass');
+      bindPassToggles(stage);
+      if (regPass && !st.trialBusy) setTimeout(function () { regPass.focus(); }, 20);
+      var regAuthBack = stage.querySelector('#lorRegAuthBack');
+      if (regAuthBack) regAuthBack.addEventListener('click', function () {
+        ui.error = '';
+        ui.gateView = 'code';
+        renderTrialGate(stage, ctx);
+      });
+      var regAuthForm = stage.querySelector('#lorRegAuthForm');
+      if (regAuthForm) {
+        regAuthForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          if (st.trialBusy) return;
+          var pw = regPass ? regPass.value : '';
+          if (!pw) {
+            ui.error = 'Enter admin passcode.';
+            renderTrialGate(stage, ctx);
+            return;
+          }
+          st.trialBusy = true;
+          ui.error = '';
+          renderTrialGate(stage, ctx);
+          try {
+            await postJson('/api/lorraine/trial', { action: 'admin-login', password: pw });
+            var res = await postJson('/api/lorraine/trial', { action: 'admin-registered' });
+            st.trialBusy = false;
+            ui.registeredUsers = (res && res.registered) || [];
+            ui.gateView = 'registered-list';
+            renderTrialGate(stage, ctx);
+          } catch (err) {
+            st.trialBusy = false;
+            ui.error = err.message || 'Invalid admin passcode.';
+            renderTrialGate(stage, ctx);
+          }
+        });
+      }
+      return;
+    }
+
+    if (ui.gateView === 'registered-list') {
+      var regHtml = ui.registeredUsers.length
+        ? ui.registeredUsers.map(function (u) {
+            return '<div style="padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.08);text-align:left;">' +
+              '<div style="font-size:13px;font-weight:600;">' + esc(u.nickname || '-') + '</div>' +
+              '<div class="lor-muted" style="font-size:12px;word-break:break-all;">' + esc(u.email || '') + '</div>' +
+            '</div>';
+          }).join('')
+        : '<p class="lor-muted" style="font-size:13px;">No registered users yet.</p>';
+
+      stage.innerHTML =
+        '<div class="lor-center-box" style="max-width:440px;">' +
+          '<span class="lor-step-tag">Admin</span>' +
+          '<h1 class="lor-title">Registered (' + esc(String(ui.registeredUsers.length)) + ')</h1>' +
+          (ui.error ? '<div class="lor-err">' + esc(ui.error) + '</div>' : '') +
+          '<div style="max-height:280px;overflow-y:auto;margin:10px 0 14px;">' +
+            regHtml +
+          '</div>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" id="lorRegRefresh" class="lor-btn" style="flex:1;" ' + (st.trialBusy ? 'disabled' : '') + '>' + (st.trialBusy ? 'Refreshing...' : 'Refresh') + '</button>' +
+            '<button type="button" id="lorRegListBack" class="lor-btn lor-btn-primary" style="flex:1;" ' + (st.trialBusy ? 'disabled' : '') + '>Back</button>' +
+          '</div>' +
+        '</div>';
+
+      var regRefresh = stage.querySelector('#lorRegRefresh');
+      if (regRefresh) {
+        regRefresh.addEventListener('click', async function () {
+          if (st.trialBusy) return;
+          st.trialBusy = true;
+          ui.error = '';
+          renderTrialGate(stage, ctx);
+          try {
+            var res = await postJson('/api/lorraine/trial', { action: 'admin-registered' });
+            st.trialBusy = false;
+            ui.registeredUsers = (res && res.registered) || [];
+            renderTrialGate(stage, ctx);
+          } catch (err) {
+            st.trialBusy = false;
+            if (err && err.status === 401) {
+              ui.gateView = 'registered-auth';
+            }
+            ui.error = err.message || 'Could not load registered users.';
+            renderTrialGate(stage, ctx);
+          }
+        });
+      }
+
+      var regListBack = stage.querySelector('#lorRegListBack');
+      if (regListBack) {
+        regListBack.addEventListener('click', function () {
+          ui.error = '';
+          ui.gateView = 'code';
+          renderTrialGate(stage, ctx);
         });
       }
       return;
@@ -456,6 +577,7 @@
         '<button type="button" id="lorJoinEarlyBtn" class="lor-btn" style="margin-top:8px;width:100%;" ' + (st.trialBusy ? 'disabled' : '') + '>Join for an early access</button>' +
         '<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:rgba(109,40,217,0.1);border:1px solid rgba(109,40,217,0.28);color:#5b21b6;font-size:15px;font-weight:700;text-align:center;">' + esc(String(st.earlyAccessJoined || 0)) + '/10 slots left</div>' +
         '<button type="button" id="lorAdminBtn" class="lor-btn" style="margin-top:8px;width:100%;opacity:0.75;font-size:12px;" ' + (st.trialBusy ? 'disabled' : '') + '>Admin Door</button>' +
+        '<button type="button" id="lorViewRegisteredBtn" class="lor-btn" style="margin-top:8px;width:100%;opacity:0.75;font-size:12px;" ' + (st.trialBusy ? 'disabled' : '') + '>View registered</button>' +
       '</div>';
 
     var joinBtn = stage.querySelector('#lorJoinEarlyBtn');
@@ -472,6 +594,26 @@
       ui.error = '';
       ui.gateView = 'admin-login';
       renderTrialGate(stage, ctx);
+    });
+
+    var viewRegBtn = stage.querySelector('#lorViewRegisteredBtn');
+    if (viewRegBtn) viewRegBtn.addEventListener('click', async function () {
+      if (st.trialBusy) return;
+      ui.error = '';
+      st.trialBusy = true;
+      renderTrialGate(stage, ctx);
+      try {
+        var res = await postJson('/api/lorraine/trial', { action: 'admin-registered' });
+        st.trialBusy = false;
+        ui.registeredUsers = (res && res.registered) || [];
+        ui.gateView = 'registered-list';
+        renderTrialGate(stage, ctx);
+      } catch (err) {
+        st.trialBusy = false;
+        ui.error = '';
+        ui.gateView = 'registered-auth';
+        renderTrialGate(stage, ctx);
+      }
     });
 
     var form = stage.querySelector('#lorTrialForm');
