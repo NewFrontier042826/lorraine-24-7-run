@@ -1105,7 +1105,8 @@
             : '') +
         '</div>' +
         (viewKey === 'for_follow_up'
-          ? '<div class="lor-action-bar" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;align-items:center">' +
+          ? '<div class="lor-muted" style="margin:-4px 0 12px">Our goal is to put all of these clients in Booking Appointments Tab. We can do it!</div>' +
+            '<div class="lor-action-bar" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;align-items:center">' +
               '<button type="button" class="lor-btn lor-btn-sm" id="lorSortFollowupBtn">' +
                 (sortOrder === 'desc' ? 'Descending' : 'Ascending') +
               '</button>' +
