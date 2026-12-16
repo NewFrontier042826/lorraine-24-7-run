@@ -121,6 +121,17 @@
         if (b === 'follow_up') return true;
         return !b && (cat === 'hot' || cat === 'warm' || l.status === 'followup' || l.status === 'booked');
       }
+      if (bucket === 'successful_appointments') {
+        return b === 'appointments';
+      }
+      if (bucket === 'hot_clients') {
+        if (b === 'hot') return true;
+        return !b && cat === 'hot';
+      }
+      if (bucket === 'warm_clients') {
+        if (b === 'warm') return true;
+        return !b && cat === 'warm';
+      }
       if (bucket === 'ice_clients') {
         if (b === 'ice') return true;
         return !b && (cat === 'ice' || cat === 'cold');
@@ -151,7 +162,10 @@
       chat: 'Lorraine',
       filters: 'Leads',
       the_leads: 'The Leads',
-      for_follow_up: 'Follow-ups',
+      for_follow_up: 'Decision Board',
+      successful_appointments: 'Successful Appointments',
+      hot_clients: 'Hot Clients',
+      warm_clients: 'Warm Clients',
       ice_clients: 'Cold Clients',
       sleep_mode: 'Work While You (Sleep Mode)',
       clones: 'Clones',
@@ -165,10 +179,16 @@
     if (ready) {
       var leadsCount = filterBucketLeads('the_leads').length;
       var followCount = filterBucketLeads('for_follow_up').length;
+      var apptCount = filterBucketLeads('successful_appointments').length;
+      var hotCount = filterBucketLeads('hot_clients').length;
+      var warmCount = filterBucketLeads('warm_clients').length;
       var iceCount = filterBucketLeads('ice_clients').length;
       if (el('countFilters')) el('countFilters').textContent = String((state.filterGroups || []).length);
       if (el('countLeads')) el('countLeads').textContent = String(leadsCount);
       if (el('countFollowUp')) el('countFollowUp').textContent = String(followCount);
+      if (el('countSuccessfulAppointments')) el('countSuccessfulAppointments').textContent = String(apptCount);
+      if (el('countHot')) el('countHot').textContent = String(hotCount);
+      if (el('countWarm')) el('countWarm').textContent = String(warmCount);
       if (el('countIce')) el('countIce').textContent = String(iceCount);
 
       document.querySelectorAll('.lor-nav-item').forEach(function (btn) {
@@ -1048,16 +1068,27 @@
     var containerApiKey = isFollowUp ? 'follow_up' : 'ice';
     var headingMap = {
       the_leads: 'The Leads (' + all.length + ')',
-      for_follow_up: 'Follow-ups (' + all.length + ')',
+      for_follow_up: 'Decision Board (' + all.length + ')',
+      successful_appointments: 'Successful Appointments (' + all.length + ')',
+      hot_clients: 'Hot Clients (' + all.length + ')',
+      warm_clients: 'Warm Clients (' + all.length + ')',
       ice_clients: 'Cold Clients (' + all.length + ')',
     };
+
+    function formatMmDdYy(raw) {
+      var s = String(raw || '').trim();
+      if (!s) return '';
+      var m = s.match(/^(\d{4})-(\d{2})-(\d{2})(.*)$/);
+      if (m) return m[2] + '/' + m[3] + '/' + m[1].slice(2) + (m[4] || '');
+      return s;
+    }
 
     var rowsHtml = list.length
       ? list.map(function (lead) {
           var expanded = state.expandedLeadId === lead.id;
           var meta = [lead.name, lead.phone, lead.email, lead.location].filter(Boolean).join(' · ');
           var script = lead.callScript || {};
-          var recentDate = lead.lastContactAt || lead.appointmentAt || lead.followupLabel || '';
+          var recentDate = formatMmDdYy(lead.lastContactAt || lead.appointmentAt || lead.followupLabel || '');
           var recentTopic = lead.last_topic || '';
           var recentNotes = lead.importantNotes || lead.transcript || '';
           var recentParts = [recentDate, recentTopic, recentNotes].filter(Boolean);
@@ -1074,12 +1105,16 @@
                   '<div class="lor-lead-sub">' + esc(meta || 'No contact details') + '</div>' +
                   (isFollowUp
                     ? '<div class="lor-lead-sub" style="margin-top:6px"><strong>Most Recent Conversation:</strong> ' + esc(recentText) + '</div>' +
-                      '<div class="lor-lead-sub" style="margin-top:2px"><strong>Frequency:</strong> ' + esc(freqText) + '</div>'
+                      '<div class="lor-lead-sub" style="margin-top:2px"><strong>Tracker:</strong> ' + esc(freqText) + '</div>'
                     : '') +
                 '</div>' +
                 '<div class="lor-action-bar">' +
                   (isFollowUp
-                    ? '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" data-move-appt="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Move to Successful Appointments</button>' +
+                    ? '<span class="lor-muted" style="font-size:12px;margin-right:2px">Decide:</span>' +
+                      '<button type="button" class="lor-btn lor-btn-sm" data-decide-lead="cold" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Cold</button>' +
+                      '<button type="button" class="lor-btn lor-btn-sm" data-decide-lead="warm" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Warm</button>' +
+                      '<button type="button" class="lor-btn lor-btn-sm" data-decide-lead="hot" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Hot</button>' +
+                      '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" data-move-appt="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Move to Successful Appointments</button>' +
                       '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="call" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Call</button>' +
                       '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="sms" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>SMS</button>' +
                       '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="email" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Email</button>'
@@ -1119,10 +1154,37 @@
             : '') +
         '</div>' +
         (isFollowUp
-          ? '<div class="lor-muted" style="margin:-4px 0 12px">Our goal is to put all of these clients in Booking Appointments Tab. We can do it!</div>'
+          ? '<div class="lor-muted" style="margin:-4px 0 12px">This is our Decision Board. Categorize them. Our goal is to put all our clients in Successful Appointments</div>'
           : '') +
         '<div class="lor-list">' + rowsHtml + '</div>' +
       '</div>';
+
+    stage.querySelectorAll('[data-decide-lead]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        if (state.batchBusy) return;
+        var decision = btn.getAttribute('data-decide-lead');
+        var leadId = btn.getAttribute('data-id');
+        if (!leadId || !decision) return;
+        state.batchBusy = true;
+        renderContainerView(stage, viewKey);
+        try {
+          var res = await global.LorraineW0.apiPost('/api/lorraine/pipeline', {
+            action: 'decide-lead',
+            leadId: leadId,
+            decision: decision,
+          });
+          state.batchBusy = false;
+          if (res && res.user) state.user = res.user;
+          updateChrome();
+          setNotice('Categorized as ' + decision.charAt(0).toUpperCase() + decision.slice(1) + '.', false);
+          renderContainerView(stage, viewKey);
+        } catch (err) {
+          state.batchBusy = false;
+          setNotice((err && err.message) || 'Failed to categorize lead.', true);
+          renderContainerView(stage, viewKey);
+        }
+      });
+    });
 
     stage.querySelectorAll('[data-move-appt]').forEach(function (btn) {
       btn.addEventListener('click', async function () {
@@ -1824,7 +1886,7 @@
       return;
     }
 
-    if (state.activeView === 'the_leads' || state.activeView === 'for_follow_up' || state.activeView === 'ice_clients') {
+    if (state.activeView === 'the_leads' || state.activeView === 'for_follow_up' || state.activeView === 'successful_appointments' || state.activeView === 'hot_clients' || state.activeView === 'warm_clients' || state.activeView === 'ice_clients') {
       renderContainerView(stage, state.activeView);
       return;
     }
