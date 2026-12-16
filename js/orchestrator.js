@@ -148,7 +148,7 @@
     if (composer) composer.classList.toggle('hidden', !ready || state.activeView !== 'chat' || state.baking);
 
     var titles = {
-      chat: 'Lead Studio',
+      chat: 'Lorraine',
       filters: 'Leads',
       the_leads: 'The Leads',
       for_follow_up: 'For Follow-Up',
@@ -157,7 +157,7 @@
       clones: 'Clones',
       account: 'Account',
     };
-    if (viewTitle) viewTitle.textContent = titles[state.activeView] || 'Lead Studio';
+    if (viewTitle) viewTitle.textContent = titles[state.activeView] || 'Lorraine';
 
     if (liveBadge) liveBadge.classList.toggle('hidden', !state.running);
     if (stopBtn) stopBtn.classList.toggle('hidden', !state.running);
