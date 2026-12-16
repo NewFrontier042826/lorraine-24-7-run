@@ -26,7 +26,7 @@
 - Enabled automatic `tel:` dialer launch on Basic tier (`!ent.voip`) when `startActiveLeadOutreach` runs in `js/orchestrator.js`.
 - Fixed `BGC` / PH preset disambiguation (`Bonifacio Global City (BGC), Taguig, Metro Manila, Philippines`), Nominatim `countrycodes=ph` scoping, `+63` phone country validation, and Basic native dialer foreign-number guard (`lib/lorraine-core.js`, `pipeline.js`, `scrape.js`, `call.js`, `js/orchestrator.js`).
 - Added `Remove` button on lead rows in container views (`The Leads`, `For Follow-Up`, `Cold Clients`) backed by `remove-lead` in `lib/lorraine/pipeline.js`.
-- Removed the search filter from container views and added Follow-Up Rules (date, time, and `Run` trigger) in `For Follow-Up` (`js/orchestrator.js`).
+- Replaced Follow-Up Rules inputs with a giant date/time text display per lead, Ascending/Descending sort toggle, and `Run` button in `For Follow-Up` (`js/orchestrator.js`).
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.

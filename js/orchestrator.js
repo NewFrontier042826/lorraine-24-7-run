@@ -1027,9 +1027,21 @@
     return '<span class="lor-chip ' + cls + '">' + esc(cat) + '</span>';
   }
 
+  function getLeadSortTime(lead) {
+    var raw = lead.appointmentAt || lead.followupLabel || lead.updatedAt || lead.createdAt || '';
+    var t = raw ? Date.parse(raw) : NaN;
+    return isNaN(t) ? 0 : t;
+  }
+
   function renderContainerView(stage, viewKey) {
     var all = filterBucketLeads(viewKey);
-    var list = all;
+    var sortOrder = state.followupSortOrder || 'asc';
+    var list = viewKey === 'for_follow_up'
+      ? all.slice().sort(function (a, b) {
+          var diff = getLeadSortTime(a) - getLeadSortTime(b);
+          return sortOrder === 'desc' ? -diff : diff;
+        })
+      : all;
 
     var hasChannelActions = viewKey === 'for_follow_up' || viewKey === 'ice_clients';
     var containerApiKey = viewKey === 'for_follow_up' ? 'follow_up' : 'ice';
@@ -1052,6 +1064,11 @@
                   '<div class="lor-lead-sub">' + esc(meta || 'No contact details') + '</div>' +
                 '</div>' +
                 '<div class="lor-action-bar">' +
+                  (viewKey === 'for_follow_up'
+                    ? '<div style="font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:1.15;margin-right:8px">' +
+                        esc(lead.appointmentAt || lead.followupLabel || 'No date & time') +
+                      '</div>'
+                    : '') +
                   categoryBadgeHtml(lead) +
                   (hasChannelActions
                     ? '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="call" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto Call</button>' +
@@ -1089,39 +1106,25 @@
         '</div>' +
         (viewKey === 'for_follow_up'
           ? '<div class="lor-action-bar" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;align-items:center">' +
-              '<span class="lor-muted" style="font-size:13px;font-weight:500">Follow-Up Rules</span>' +
-              '<input id="lorFollowupDate" class="lor-input" type="date" style="width:auto;min-width:140px" value="' + esc(state.followupRuleDate || '') + '" />' +
-              '<input id="lorFollowupTime" class="lor-input" type="time" style="width:auto;min-width:110px" value="' + esc(state.followupRuleTime || '') + '" />' +
+              '<button type="button" class="lor-btn lor-btn-sm" id="lorSortFollowupBtn">' +
+                (sortOrder === 'desc' ? 'Descending' : 'Ascending') +
+              '</button>' +
               '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" id="lorRunFollowupRulesBtn"' + (!all.length || state.batchBusy ? ' disabled' : '') + '>Run</button>' +
             '</div>'
           : '') +
         '<div class="lor-list">' + rowsHtml + '</div>' +
       '</div>';
 
-    var fDateEl = el('lorFollowupDate');
-    if (fDateEl) {
-      fDateEl.addEventListener('change', function (e) {
-        state.followupRuleDate = e.target.value || '';
-      });
-    }
-    var fTimeEl = el('lorFollowupTime');
-    if (fTimeEl) {
-      fTimeEl.addEventListener('change', function (e) {
-        state.followupRuleTime = e.target.value || '';
+    var fSortEl = el('lorSortFollowupBtn');
+    if (fSortEl) {
+      fSortEl.addEventListener('click', function () {
+        state.followupSortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
+        renderContainerView(stage, viewKey);
       });
     }
     var fRunEl = el('lorRunFollowupRulesBtn');
     if (fRunEl) {
       fRunEl.addEventListener('click', function () {
-        var d = state.followupRuleDate || (el('lorFollowupDate') && el('lorFollowupDate').value) || '';
-        var t = state.followupRuleTime || (el('lorFollowupTime') && el('lorFollowupTime').value) || '';
-        if (!d || !t) {
-          setNotice('Please set both date and time.', true);
-          return;
-        }
-        state.followupRuleDate = d;
-        state.followupRuleTime = t;
-        setNotice('Follow-up rules set for ' + d + ' ' + t + '.', false);
         triggerContainerChannel('call');
       });
     }
