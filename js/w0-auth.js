@@ -134,6 +134,7 @@
                 '<input id="lorEaYears" class="lor-input" type="number" min="0" max="99" placeholder="Years" value="' + esc(ui.years || '') + '" style="width:84px;flex-shrink:0;" ' + (st.trialBusy ? 'disabled' : '') + ' />' +
               '</div>' +
               '<input id="lorEaContact" class="lor-input" type="email" placeholder="Email" value="' + esc(ui.contact) + '" ' + (st.trialBusy ? 'disabled' : '') + ' required />' +
+              '<input id="lorEaPhone" class="lor-input" type="tel" placeholder="Phone / Viber" value="' + esc(ui.phone || '') + '" ' + (st.trialBusy ? 'disabled' : '') + ' />' +
               '<button type="submit" class="lor-btn lor-btn-primary" ' + (st.trialBusy ? 'disabled' : '') + '>' +
                 (st.trialBusy ? 'Sending...' : 'Request Early Access') +
               '</button>' +
@@ -179,10 +180,12 @@
           var eduEl = stage.querySelector('#lorEaEducation');
           var yrsEl = stage.querySelector('#lorEaYears');
           var conEl = stage.querySelector('#lorEaContact');
+          var phoneEl = stage.querySelector('#lorEaPhone');
           ui.nickname = nickEl ? nickEl.value.trim() : '';
           ui.education = eduEl ? eduEl.value.trim() : '';
           ui.years = yrsEl ? yrsEl.value.trim() : '';
           ui.contact = conEl ? conEl.value.trim() : '';
+          ui.phone = phoneEl ? phoneEl.value.trim() : '';
           if (!ui.education) {
             ui.error = 'Enter your educational background besides sales.';
             renderTrialGate(stage, ctx);
@@ -204,12 +207,14 @@
               education: ui.education,
               years: ui.years,
               contact: ui.contact,
+              phone: ui.phone,
             });
             st.trialBusy = false;
             ui.nickname = '';
             ui.education = '';
             ui.years = '';
             ui.contact = '';
+            ui.phone = '';
             ui.earlyRequestId = (res && res.requestId) ? String(res.requestId) : '';
             ui.earlyCode = (res && res.code) ? String(res.code) : '';
             ui.earlySuccess = (res && res.message) || 'Request sent. Waiting for approval...';
