@@ -211,7 +211,7 @@
     container.innerHTML =
       '<div class="lor-canvas">' +
         '<div class="lor-row-between">' +
-          '<h1 class="lor-title">Batches (' + groups.length + ')</h1>' +
+          '<h1 class="lor-title">Leads (' + groups.length + ')</h1>' +
         '</div>' +
         listHtml +
       '</div>';

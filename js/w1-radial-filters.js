@@ -238,6 +238,7 @@
 
     container.innerHTML =
       '<div class="lor-wheel-wrap">' +
+      '<p class="lor-wheel-instruction">In order to generate/run leads, tap and complete each category.</p>' +
       '<div class="lor-wheel-stage">' +
       '<svg class="lor-wheel-svg" viewBox="0 0 320 320" role="group" aria-label="Research filters">' +
       sliceGroupsHtml +

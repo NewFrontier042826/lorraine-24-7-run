@@ -25,6 +25,41 @@
   --ok-line: #a7f3d0;
 }
 
+[data-theme="dark"] {
+  --bg: #0f1014;
+  --rail: #16181f;
+  --subtle: #1d1f29;
+  --ink: #f4f4f6;
+  --ink-2: #a9a6b8;
+  --ink-3: #767387;
+  --line: #282a36;
+  --line-2: #363949;
+  --accent: #8b5cf6;
+  --accent-dark: #7c3aed;
+  --accent-soft: rgba(139, 92, 246, 0.14);
+  --accent-line: rgba(139, 92, 246, 0.35);
+  --hot: #fda4af;
+  --hot-bg: rgba(159, 18, 57, 0.22);
+  --hot-line: rgba(253, 164, 175, 0.35);
+  --warm: #fcd34d;
+  --warm-bg: rgba(146, 64, 14, 0.22);
+  --warm-line: rgba(252, 211, 77, 0.35);
+  --ice: #93c5fd;
+  --ice-bg: rgba(30, 64, 175, 0.22);
+  --ice-line: rgba(147, 197, 253, 0.35);
+  --ok: #6ee7b7;
+  --ok-bg: rgba(6, 95, 70, 0.22);
+  --ok-line: rgba(110, 231, 183, 0.35);
+}
+
+.lor-wheel-instruction {
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: center;
+  margin-bottom: 14px;
+  line-height: 1.45;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;

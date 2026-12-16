@@ -148,8 +148,8 @@
     if (composer) composer.classList.toggle('hidden', !ready || state.activeView !== 'chat' || state.baking);
 
     var titles = {
-      chat: 'Lorraine',
-      filters: 'Batches',
+      chat: 'Lead Studio',
+      filters: 'Leads',
       the_leads: 'The Leads',
       for_follow_up: 'For Follow-Up',
       ice_clients: 'Cold Clients',
@@ -157,7 +157,7 @@
       clones: 'Clones',
       account: 'Account',
     };
-    if (viewTitle) viewTitle.textContent = titles[state.activeView] || 'Lorraine';
+    if (viewTitle) viewTitle.textContent = titles[state.activeView] || 'Lead Studio';
 
     if (liveBadge) liveBadge.classList.toggle('hidden', !state.running);
     if (stopBtn) stopBtn.classList.toggle('hidden', !state.running);
@@ -1498,6 +1498,28 @@
 
     var stopBtn = el('stopRunBtn');
     if (stopBtn) stopBtn.addEventListener('click', stopPipeline);
+
+    var themeBtn = el('themeToggleBtn');
+    function applyTheme(t) {
+      var isDark = t === 'dark';
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      if (themeBtn) {
+        themeBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        themeBtn.innerHTML = isDark
+          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>'
+          : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      }
+    }
+    var savedTheme = 'light';
+    try { savedTheme = localStorage.getItem('lorraine_theme') || 'light'; } catch (_) {}
+    applyTheme(savedTheme);
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () {
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem('lorraine_theme', next); } catch (_) {}
+        applyTheme(next);
+      });
+    }
 
     var runBtn = el('runBtn');
     var promptInput = el('promptInput');
