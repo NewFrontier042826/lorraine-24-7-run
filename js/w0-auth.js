@@ -419,68 +419,6 @@
           renderTrialGate(stage, ctx);
           try {
             await postJson('/api/lorraine/trial', { action: 'admin-login', password: pw });
-            var list = await postJson('/api/lorraine/trial', { action: 'admin-list' });
-            st.trialBusy = false;
-            ui.adminCodes = (list && list.codes) || [];
-            ui.adminRequests = (list && list.requests) || [];
-            ui.gateView = 'admin-panel';
-            renderTrialGate(stage, ctx);
-          } catch (err) {
-            st.trialBusy = false;
-            ui.error = err.message || 'Invalid admin password.';
-            renderTrialGate(stage, ctx);
-          }
-        });
-      }
-      return;
-    }
-
-    if (ui.gateView === 'admin-panel') {
-      var codesHtml = ui.adminCodes.length
-        ? ui.adminCodes.slice(0, 10).map(function (c) {
-            var expired = Date.now() >= Number(c.expiresAt || 0);
-            var status = expired ? 'Expired' : (c.usedBySid ? 'Claimed' : 'Unused');
-            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(0,0,0,0.08);font-size:12px;">' +
-              '<div><strong>' + esc(c.code) + '</strong> · ' + esc(c.label || '') + ' (' + status + ')</div>' +
-              '<button type="button" class="lor-btn" data-revoke-hash="' + esc(c.hash) + '" style="padding:3px 8px;font-size:11px;">Revoke</button>' +
-            '</div>';
-          }).join('')
-        : '<p class="lor-muted" style="font-size:12px;">No active codes.</p>';
-
-      stage.innerHTML =
-        '<div class="lor-center-box" style="max-width:460px;">' +
-          '<span class="lor-step-tag">Admin</span>' +
-          '<h1 class="lor-title">Expiring Single-User Codes</h1>' +
-          (ui.error ? '<div class="lor-err">' + esc(ui.error) + '</div>' : '') +
-          (ui.generatedCode
-            ? '<div style="padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.12);margin:10px 0;display:flex;justify-content:space-between;align-items:center;">' +
-                '<strong style="font-size:15px;letter-spacing:0.5px;">' + esc(ui.generatedCode) + '</strong>' +
-                '<button type="button" id="lorCopyCode" class="lor-btn" style="padding:4px 10px;font-size:12px;">Copy</button>' +
-              '</div>'
-            : '') +
-          '<form id="lorGenCodeForm" class="lor-stack" novalidate>' +
-            '<input id="lorGenLabel" class="lor-input" type="text" placeholder="For (Name / Educational Background)" />' +
-            '<input id="lorGenHours" class="lor-input" type="number" min="1" max="720" value="168" placeholder="Expires in hours (168 = 7 days)" />' +
-            '<button type="submit" class="lor-btn lor-btn-primary" ' + (st.trialBusy ? 'disabled' : '') + '>' +
-              (st.trialBusy ? 'Generating...' : 'Generate Expiring Code') +
-            '</button>' +
-          '</form>' +
-          '<div style="margin-top:16px;text-align:left;">' +
-            '<div style="font-size:12px;font-weight:600;margin-bottom:6px;">Recent Codes</div>' +
-            codesHtml +
-          '</div>' +
-          '<button type="button" id="lorAdminEnterWorkspace" class="lor-btn lor-btn-primary" style="margin-top:14px;width:100%;"' + (st.trialBusy ? ' disabled' : '') + '>' + (st.trialBusy ? 'Entering...' : 'Enter Workspace') + '</button>' +
-          '<button type="button" id="lorAdminPanelBack" class="lor-btn" style="margin-top:8px;width:100%;">Back</button>' +
-        '</div>';
-
-      var enterWsBtn = stage.querySelector('#lorAdminEnterWorkspace');
-      if (enterWsBtn) {
-        enterWsBtn.addEventListener('click', async function () {
-          if (st.trialBusy) return;
-          st.trialBusy = true;
-          ui.error = '';
-          renderTrialGate(stage, ctx);
-          try {
             var res = await postJson('/api/lorraine/trial', { action: 'admin-enter' });
             st.trialBusy = false;
             st.trialUnlocked = true;
@@ -492,70 +430,9 @@
             await ctx.refreshState();
           } catch (err) {
             st.trialBusy = false;
-            ui.error = err.message || 'Unable to enter workspace.';
+            ui.error = err.message || 'Invalid admin password.';
             renderTrialGate(stage, ctx);
           }
-        });
-      }
-
-      var copyBtn = stage.querySelector('#lorCopyCode');
-      if (copyBtn && ui.generatedCode) {
-        copyBtn.addEventListener('click', function () {
-          if (navigator.clipboard) navigator.clipboard.writeText(ui.generatedCode);
-          copyBtn.textContent = 'Copied';
-        });
-      }
-
-      var backBtn = stage.querySelector('#lorAdminPanelBack');
-      if (backBtn) backBtn.addEventListener('click', function () {
-        ui.error = '';
-        ui.gateView = 'code';
-        renderTrialGate(stage, ctx);
-      });
-
-      stage.querySelectorAll('[data-revoke-hash]').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-          var hash = btn.getAttribute('data-revoke-hash');
-          if (!hash || st.trialBusy) return;
-          st.trialBusy = true;
-          try {
-            await postJson('/api/lorraine/trial', { action: 'admin-revoke-code', hash: hash });
-            var list = await postJson('/api/lorraine/trial', { action: 'admin-list' });
-            ui.adminCodes = (list && list.codes) || [];
-          } catch (err) {
-            ui.error = err.message || 'Revoke failed.';
-          }
-          st.trialBusy = false;
-          renderTrialGate(stage, ctx);
-        });
-      });
-
-      var genForm = stage.querySelector('#lorGenCodeForm');
-      if (genForm) {
-        genForm.addEventListener('submit', async function (e) {
-          e.preventDefault();
-          if (st.trialBusy) return;
-          var labelEl = stage.querySelector('#lorGenLabel');
-          var hoursEl = stage.querySelector('#lorGenHours');
-          var label = labelEl ? labelEl.value.trim() : '';
-          var ttlHours = hoursEl ? Number(hoursEl.value) : 168;
-          st.trialBusy = true;
-          ui.error = '';
-          renderTrialGate(stage, ctx);
-          try {
-            var res = await postJson('/api/lorraine/trial', {
-              action: 'admin-generate-code',
-              label: label || 'Early Access User',
-              ttlHours: ttlHours || 168,
-            });
-            ui.generatedCode = (res && res.record && res.record.code) || '';
-            var list = await postJson('/api/lorraine/trial', { action: 'admin-list' });
-            ui.adminCodes = (list && list.codes) || [];
-          } catch (err) {
-            ui.error = err.message || 'Could not generate code.';
-          }
-          st.trialBusy = false;
-          renderTrialGate(stage, ctx);
         });
       }
       return;

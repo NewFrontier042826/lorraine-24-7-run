@@ -16,6 +16,7 @@
 - Extracted from `flicker-app-store-web` into standalone independent repository `NewFrontier042826/lorraine-24-7-run` and deployed to Vercel.
 - Fixed Telegram approval link route collision (`?tgDecide=1`) and added Telegram credential validation + error reporting in `lib/lorraine/trial.js`.
 - Added "View registered" admin passcode flow (`admin-registered`) to display registered emails and nicknames on the access gate, plus optional Nickname field on Early Access signup.
+- Removed the `admin-panel` ("Expiring Single-User Codes") page from `js/w0-auth.js` so admin login enters the workspace directly (one code per user only).
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.
