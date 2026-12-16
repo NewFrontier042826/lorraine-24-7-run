@@ -28,6 +28,7 @@
 - Added `Remove` button on lead rows in container views (`The Leads`, `For Follow-Up`, `Cold Clients`) backed by `remove-lead` in `lib/lorraine/pipeline.js`.
 - Replaced Follow-Up Rules inputs with a giant date/time text display per lead, Ascending/Descending sort toggle, and `Run` button in `For Follow-Up` (`js/orchestrator.js`).
 - Renamed `For Follow-Up` to `Follow-ups` across `index.html`, `js/orchestrator.js`, and `js/pricing-preview.js`.
+- Added `"How to use this?"` button (`#howToUseBtn`) beside `#themeToggleBtn` in `index.html` / `css/app.css`, wired to a 5-step animated sales cycle navigation popup video (`js/howto-video.js`).
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.

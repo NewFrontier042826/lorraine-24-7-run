@@ -1341,3 +1341,350 @@ body {
   color: #7c3aed;
   font-weight: 500;
 }
+
+/* How to use this? button beside dark mode icon */
+.lor-howto-btn {
+  appearance: none;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.lor-howto-btn svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.lor-howto-btn:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (max-width: 480px) {
+  .lor-howto-btn {
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+}
+
+/* Step-by-step How-to Video Popup */
+.lor-pv-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 16, 20, 0.74);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lor-pv-backdrop.is-open {
+  opacity: 1;
+}
+
+.lor-pv-modal {
+  position: relative;
+  width: min(94vw, 880px);
+  aspect-ratio: 16 / 9;
+  background: var(--bg);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  box-shadow: 0 28px 72px rgba(15, 16, 20, 0.44);
+  overflow: hidden;
+  transform: translateY(12px) scale(0.975);
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.lor-pv-backdrop.is-open .lor-pv-modal {
+  transform: translateY(0) scale(1);
+}
+
+.lor-pv-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+.lor-pv-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  padding: 12px 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.lor-pv-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--pv-steps, 5), 1fr);
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.lor-pv-bar-btn {
+  appearance: none;
+  border: none;
+  background: rgba(128, 128, 145, 0.24);
+  height: 3px;
+  border-radius: 999px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  position: relative;
+}
+
+.lor-pv-bar-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.lor-pv-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lor-pv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.lor-pv-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.lor-pv-close {
+  pointer-events: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.lor-pv-close:hover {
+  border-color: var(--accent);
+  transform: scale(1.05);
+}
+
+.lor-pv-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  padding: 24px 16px 12px;
+  background: linear-gradient(to top, var(--bg) 0%, rgba(255, 255, 255, 0) 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: opacity 0.18s ease;
+}
+
+[data-theme="dark"] .lor-pv-controls {
+  background: linear-gradient(to top, rgba(15, 16, 20, 0.96) 0%, rgba(15, 16, 20, 0) 100%);
+}
+
+.lor-pv-controls.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lor-pv-scrubber {
+  width: 100%;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.lor-pv-track {
+  width: 100%;
+  height: 3.5px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  transition: height 0.12s ease;
+}
+
+.lor-pv-scrubber:hover .lor-pv-track {
+  height: 5.5px;
+}
+
+.lor-pv-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.lor-pv-ctrl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.lor-pv-ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lor-pv-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--bg);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.lor-pv-icon-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.lor-pv-time {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.lor-pv-cta {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px 24px;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lor-pv-cta.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lor-pv-cta-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.lor-pv-cta-title {
+  font-size: clamp(1.35rem, 3.2vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.lor-pv-cta-sub {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  max-width: 440px;
+  margin-bottom: 6px;
+}
+
+.lor-pv-cta-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lor-pv-btn-primary {
+  appearance: none;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-dark);
+  background: var(--accent-dark);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lor-pv-btn-ghost {
+  appearance: none;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .lor-pv-modal {
+    aspect-ratio: 4 / 5;
+    border-radius: 16px;
+  }
+}
