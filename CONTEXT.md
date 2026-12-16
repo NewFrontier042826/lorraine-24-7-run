@@ -21,7 +21,8 @@
 - Fixed admin workspace entry so `admin-login` (`enterWorkspace`) and `admin-enter` issue a valid user session (`lorraine_sid`) alongside admin/trial cookies, unblocking direct workspace access from Admin Door, Sign-in Admin Access, and Pricing Admin Access.
 - Removed `CRM` from the `pricing.html` page `<title>` (`Pricing — Lorraine`).
 - Renamed `Filters` to `Batches` in `index.html`, `js/orchestrator.js`, and `js/w3-filters-tab.js`, rendered organized profiling batch cards per run, and added batch cards with per-batch automation buttons (`Run Auto Msg`, `Run Auto Email`, `Run Auto Call`) in `Work While You (Sleep Mode)`.
-- Updated OAuth default return/fallback routes from `/lorraine/app/` and `flicker-app-store-web.vercel.app` to `/beta/` and `lorraine-24-7-run.vercel.app`, added `Continue with Google` to the access gate (`js/w0-auth.js`), and added `https://lorraine-24-7-run.vercel.app/api/lorraine/oauth-callback` to Google Cloud Console (`Lorraine Web` OAuth client) with verified Google Sign-In flow.
+- Updated OAuth default return/fallback routes from `/lorraine/app/` and `flicker-app-store-web.vercel.app` to `/beta/` and `lorraine-24-7-run.vercel.app`, added `Continue with Google` to the access gate (`js/w0-auth.js`), added `https://lorraine-24-7-run.vercel.app/api/lorraine/oauth-callback` to Google Cloud Console (`Lorraine Web` OAuth client), and enabled Gmail, Sheets, Drive, Calendar, Generative Language APIs + all 8 OAuth Data Access scopes in `My Project 39328` (`circular-ally-514210-c9`).
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.
+- Optional third-party keys in Vercel when needed: `SEMAPHORE_API_KEY` (SMS), `TWILIO_*` / `TELNYX_*` (VoIP/SMS), `ZOOM_ACCOUNT_ID` / `ZOOM_CLIENT_ID` / `ZOOM_CLIENT_SECRET` (Enterprise/Millions Zoom), and `CRON_SECRET`.
