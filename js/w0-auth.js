@@ -458,11 +458,40 @@
             (st.trialBusy ? 'Checking...' : 'Unlock') +
           '</button>' +
         '</form>' +
+        (st.oauthConfigured
+          ? '<button type="button" id="lorTrialGoogleBtn" class="lor-btn" style="margin-top:8px;width:100%;" ' + (st.trialBusy ? 'disabled' : '') + '>Continue with Google</button>'
+          : '') +
         '<button type="button" id="lorJoinEarlyBtn" class="lor-btn" style="margin-top:8px;width:100%;" ' + (st.trialBusy ? 'disabled' : '') + '>Join for an early access</button>' +
         '<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:rgba(109,40,217,0.1);border:1px solid rgba(109,40,217,0.28);color:#5b21b6;font-size:15px;font-weight:700;text-align:center;">' + esc(String(st.earlyAccessJoined || 0)) + '/10 slots left</div>' +
         '<button type="button" id="lorAdminBtn" class="lor-btn" style="margin-top:8px;width:100%;opacity:0.75;font-size:12px;" ' + (st.trialBusy ? 'disabled' : '') + '>Admin Door</button>' +
         '<button type="button" id="lorViewRegisteredBtn" class="lor-btn" style="margin-top:8px;width:100%;opacity:0.75;font-size:12px;" ' + (st.trialBusy ? 'disabled' : '') + '>View registered</button>' +
       '</div>';
+
+    var trialGoogleBtn = stage.querySelector('#lorTrialGoogleBtn');
+    if (trialGoogleBtn) {
+      trialGoogleBtn.addEventListener('click', async function () {
+        if (st.trialBusy) return;
+        st.trialBusy = true;
+        ui.error = '';
+        renderTrialGate(stage, ctx);
+        try {
+          var returnTo = (window.location && window.location.pathname) || '/beta/';
+          var res = await postJson('/api/lorraine/auth', {
+            action: 'google-signin',
+            returnTo: returnTo,
+          });
+          if (res && res.url) {
+            window.location.href = res.url;
+            return;
+          }
+          throw new Error('Could not start Google sign-in.');
+        } catch (err) {
+          st.trialBusy = false;
+          ui.error = err.message || 'Google sign-in failed.';
+          renderTrialGate(stage, ctx);
+        }
+      });
+    }
 
     var joinBtn = stage.querySelector('#lorJoinEarlyBtn');
     bindPassToggles(stage);
@@ -637,7 +666,7 @@
         ui.error = '';
         renderGuest(stage, ctx);
         try {
-          var returnTo = (window.location && window.location.pathname) || '/lorraine/app/';
+          var returnTo = (window.location && window.location.pathname) || '/beta/';
           var res = await postJson('/api/lorraine/auth', {
             action: 'google-signin',
             returnTo: returnTo,
@@ -836,7 +865,7 @@
         if (ui.busy) return;
         ui.busy = true;
         try {
-          var returnTo = (window.location && window.location.pathname) || '/lorraine/app/';
+          var returnTo = (window.location && window.location.pathname) || '/beta/';
           var res = await postJson('/api/lorraine/auth', { action: 'oauth-url', returnTo: returnTo });
           if (res && res.url) {
             window.location.href = res.url;
