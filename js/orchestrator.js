@@ -1166,6 +1166,20 @@
         '<div class="lor-list">' + rowsHtml + '</div>' +
       '</div>';
 
+    async function postPipeline(payload) {
+      var resp = await fetch('/api/lorraine/pipeline', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload || {}),
+      });
+      var data = await resp.json().catch(function () { return {}; });
+      if (!resp.ok || data.error) {
+        throw new Error(data.error || ('Request failed (' + resp.status + ')'));
+      }
+      return data;
+    }
+
     stage.querySelectorAll('[data-decide-lead]').forEach(function (btn) {
       btn.addEventListener('click', async function () {
         if (state.batchBusy) return;
@@ -1175,7 +1189,7 @@
         state.batchBusy = true;
         renderContainerView(stage, viewKey);
         try {
-          var res = await global.LorraineW0.apiPost('/api/lorraine/pipeline', {
+          var res = await postPipeline({
             action: 'decide-lead',
             leadId: leadId,
             decision: decision,
@@ -1201,7 +1215,7 @@
         state.batchBusy = true;
         renderContainerView(stage, viewKey);
         try {
-          var res = await global.LorraineW0.apiPost('/api/lorraine/pipeline', {
+          var res = await postPipeline({
             action: 'move-to-appointments',
             leadId: leadId,
           });
@@ -1286,7 +1300,7 @@
         state.batchBusy = true;
         renderContainerView(stage, viewKey);
         try {
-          var res = await global.LorraineW0.apiPost('/api/lorraine/pipeline', {
+          var res = await postPipeline({
             action: 'remove-lead',
             leadId: leadId,
           });
