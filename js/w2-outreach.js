@@ -104,6 +104,9 @@
     var results = opts.results || {};
     var callInfo = results.call || {};
     var telHref = callInfo.telHref || (lead.phone ? 'tel:' + String(lead.phone).replace(/[^+\d]/g, '') : '');
+    var smsHref = lead.phone
+      ? 'sms:' + String(lead.phone).replace(/[^+\d]/g, '') + (lead.smsPitch ? '?body=' + encodeURIComponent(lead.smsPitch) : '')
+      : '';
     var transcriptText = opts.transcript || '';
     var listening = Boolean(opts.listening);
     var ent = opts.entitlements || {};
@@ -153,6 +156,7 @@
 
         '<div class="lor-action-bar">' +
           (telHref ? '<a href="' + esc(telHref) + '" class="lor-btn">Dial Phone</a>' : '') +
+          (smsHref ? '<a href="' + esc(smsHref) + '" class="lor-btn">Native SMS</a>' : '') +
           (ent.voip ? '<button type="button" id="lorVoipDialBtn" class="lor-btn"' + (voipBusy ? ' disabled' : '') + '>' + (voipBusy ? 'Dialing...' : 'In-App Call') + '</button>' : '') +
           (ent.calAi ? '<button type="button" id="lorCalSlotsBtn" class="lor-btn">Calendar Slot</button>' : '') +
           (ent.zoom ? '<button type="button" id="lorZoomSlotsBtn" class="lor-btn">Book Video Call</button>' : '') +

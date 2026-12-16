@@ -22,6 +22,7 @@
 - Removed `CRM` from the `pricing.html` page `<title>` (`Pricing — Lorraine`).
 - Renamed `Filters` to `Batches` in `index.html`, `js/orchestrator.js`, and `js/w3-filters-tab.js`, rendered organized profiling batch cards per run, and added batch cards with per-batch automation buttons (`Run Auto Msg`, `Run Auto Email`, `Run Auto Call`) in `Work While You (Sleep Mode)`.
 - Updated OAuth default return/fallback routes from `/lorraine/app/` and `flicker-app-store-web.vercel.app` to `/beta/` and `lorraine-24-7-run.vercel.app`, added `Continue with Google` to the access gate (`js/w0-auth.js`), added `https://lorraine-24-7-run.vercel.app/api/lorraine/oauth-callback` to Google Cloud Console (`Lorraine Web` OAuth client), enabled Gmail, Sheets, Drive, Calendar, Generative Language APIs + all 8 OAuth Data Access scopes in `My Project 39328` (`circular-ally-514210-c9`), and added `SEMAPHORE_API_KEY` in Vercel for PH SMS.
+- Added per-user **BYO Carrier Keys** (`save-byo-telecom` in `lib/lorraine/auth.js`, `js/w0-auth.js`, prioritized over env vars in `sms.js` & `call.js`) and **Native SMS** (`sms:` link in `js/w2-outreach.js`).
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.

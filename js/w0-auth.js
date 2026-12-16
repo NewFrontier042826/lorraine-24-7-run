@@ -778,6 +778,27 @@
             '<button type="button" id="lorAccLogout" class="lor-btn"' + (ui.busy ? ' disabled' : '') + '>Sign out</button>' +
           '</div>' +
         '</div>' +
+        '<div class="lor-step-card">' +
+          '<div class="lor-step-head">' +
+            '<span class="lor-step-tag">BYO Carrier Keys (Optional)</span>' +
+            '<span class="lor-chip ' + ((user.byo && (user.byo.hasSemaphoreKey || user.byo.hasTwilio)) ? 'is-live' : '') + '">' +
+              ((user.byo && (user.byo.hasSemaphoreKey || user.byo.hasTwilio)) ? 'Custom Keys Active' : 'Managed / Default') +
+            '</span>' +
+          '</div>' +
+          '<p class="lor-muted">Use your own Semaphore or Twilio credentials to pay your own carrier credits.</p>' +
+          '<form id="lorByoForm" class="lor-stack" novalidate>' +
+            '<input id="lorByoSemKey" class="lor-input" type="password" placeholder="' + (user.byo && user.byo.hasSemaphoreKey ? 'Semaphore API Key (saved — enter to replace)' : 'Semaphore API Key (PH SMS)') + '" autocomplete="off" ' + (ui.busy ? 'disabled' : '') + ' />' +
+            '<input id="lorByoTwSid" class="lor-input" type="text" placeholder="' + (user.byo && user.byo.hasTwilio ? 'Twilio Account SID (saved)' : 'Twilio Account SID (optional)') + '" autocomplete="off" ' + (ui.busy ? 'disabled' : '') + ' />' +
+            '<input id="lorByoTwTok" class="lor-input" type="password" placeholder="Twilio Auth Token (optional)" autocomplete="off" ' + (ui.busy ? 'disabled' : '') + ' />' +
+            '<input id="lorByoTwFrom" class="lor-input" type="text" placeholder="' + esc((user.byo && user.byo.twilioFromNumber) || 'Twilio From Number (+1...)') + '" autocomplete="off" ' + (ui.busy ? 'disabled' : '') + ' />' +
+            '<div class="lor-action-bar">' +
+              '<button type="submit" class="lor-btn lor-btn-primary"' + (ui.busy ? ' disabled' : '') + '>Save BYO Keys</button>' +
+              ((user.byo && (user.byo.hasSemaphoreKey || user.byo.hasTwilio))
+                ? '<button type="button" id="lorByoClearBtn" class="lor-btn"' + (ui.busy ? ' disabled' : '') + '>Clear</button>'
+                : '') +
+            '</div>' +
+          '</form>' +
+        '</div>' +
       '</div>';
 
     bindPassToggles(stage);
@@ -893,6 +914,57 @@
         } catch (err) {
           ui.busy = false;
           ui.error = err.message || 'Unable to disconnect.';
+          renderAccount(stage, ctx);
+        }
+      });
+    }
+
+    var byoForm = stage.querySelector('#lorByoForm');
+    if (byoForm) {
+      byoForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (ui.busy) return;
+        var semEl = stage.querySelector('#lorByoSemKey');
+        var sidEl = stage.querySelector('#lorByoTwSid');
+        var tokEl = stage.querySelector('#lorByoTwTok');
+        var fromEl = stage.querySelector('#lorByoTwFrom');
+        ui.busy = true;
+        ui.error = '';
+        renderAccount(stage, ctx);
+        try {
+          var res = await postJson('/api/lorraine/auth', {
+            action: 'save-byo-telecom',
+            semaphoreApiKey: semEl ? semEl.value.trim() : '',
+            twilioAccountSid: sidEl ? sidEl.value.trim() : '',
+            twilioAuthToken: tokEl ? tokEl.value.trim() : '',
+            twilioFromNumber: fromEl ? fromEl.value.trim() : '',
+          });
+          ui.busy = false;
+          if (res && res.user) ctx.applyUser(res.user);
+          ctx.setNotice('BYO carrier keys saved.', false);
+        } catch (err) {
+          ui.busy = false;
+          ui.error = err.message || 'Unable to save BYO keys.';
+          renderAccount(stage, ctx);
+        }
+      });
+    }
+
+    var byoClearBtn = stage.querySelector('#lorByoClearBtn');
+    if (byoClearBtn) {
+      byoClearBtn.addEventListener('click', async function () {
+        if (ui.busy) return;
+        ui.busy = true;
+        ui.error = '';
+        renderAccount(stage, ctx);
+        try {
+          var res = await postJson('/api/lorraine/auth', { action: 'save-byo-telecom', clear: true });
+          ui.busy = false;
+          if (res && res.user) ctx.applyUser(res.user);
+          ctx.setNotice('BYO carrier keys cleared.', false);
+        } catch (err) {
+          ui.busy = false;
+          ui.error = err.message || 'Unable to clear BYO keys.';
           renderAccount(stage, ctx);
         }
       });
