@@ -24,6 +24,7 @@
 - Updated OAuth default return/fallback routes from `/lorraine/app/` and `flicker-app-store-web.vercel.app` to `/beta/` and `lorraine-24-7-run.vercel.app`, added `Continue with Google` to the access gate (`js/w0-auth.js`), added `https://lorraine-24-7-run.vercel.app/api/lorraine/oauth-callback` to Google Cloud Console (`Lorraine Web` OAuth client), enabled Gmail, Sheets, Drive, Calendar, Generative Language APIs + all 8 OAuth Data Access scopes in `My Project 39328` (`circular-ally-514210-c9`), and added `SEMAPHORE_API_KEY` in Vercel for PH SMS.
 - Added per-user **BYO Carrier Keys** (`save-byo-telecom` in `lib/lorraine/auth.js`, `js/w0-auth.js`, prioritized over env vars in `sms.js` & `call.js`) and **Native SMS** (`sms:` link in `js/w2-outreach.js`).
 - Enabled automatic `tel:` dialer launch on Basic tier (`!ent.voip`) when `startActiveLeadOutreach` runs in `js/orchestrator.js`.
+- Fixed `BGC` / PH preset disambiguation (`Bonifacio Global City (BGC), Taguig, Metro Manila, Philippines`), Nominatim `countrycodes=ph` scoping, `+63` phone country validation, and Basic native dialer foreign-number guard (`lib/lorraine-core.js`, `pipeline.js`, `scrape.js`, `call.js`, `js/orchestrator.js`).
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.

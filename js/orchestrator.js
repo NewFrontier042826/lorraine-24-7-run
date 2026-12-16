@@ -285,6 +285,21 @@
     }
   }
 
+  function isPhLocationClient(loc) {
+    var s = String(loc || '').trim();
+    if (!s) return false;
+    if (/\b(?:portugal|spain|france|uk|usa|united states|canada|australia|singapore|malaysia|japan|india)\b/i.test(s)) {
+      return false;
+    }
+    return /\b(?:philippines|metro\s+manila|manila|bgc|bonifacio\s+global\s+city|makati|ortigas|taguig|pasig|quezon\s+city|mandaluyong|pasay|alabang|muntinlupa|cebu|davao|iloilo|baguio)\b/i.test(s);
+  }
+
+  function isForeignNumberForPhLead(phone, loc) {
+    if (!isPhLocationClient(loc)) return false;
+    var p = String(phone || '').trim();
+    return p.indexOf('+') === 0 && p.indexOf('+63') !== 0;
+  }
+
   function triggerNativeDialer(phoneOrHref) {
     if (!phoneOrHref) return;
     var href = String(phoneOrHref).indexOf('tel:') === 0
@@ -328,7 +343,11 @@
 
     var ent = (state.user && state.user.entitlements) || {};
     if (!ent.voip && ent.nativeDialer !== false && lead && lead.phone) {
-      triggerNativeDialer(lead.phone);
+      if (isForeignNumberForPhLead(lead.phone, lead.location)) {
+        setNotice('Blocked native dialer: non-PH number (' + lead.phone + ') for PH location.', true);
+      } else {
+        triggerNativeDialer(lead.phone);
+      }
     }
 
     // Step 2 ($W2): Auto Call + Auto Email + Auto SMS concurrently
