@@ -1242,6 +1242,12 @@
     }
 
     if (!state.authenticated) {
+      if (state.requestedAdmin && global.LorraineAuth && typeof global.LorraineAuth.setGateView === 'function') {
+        state.requestedAdmin = false;
+        global.LorraineAuth.setGateView('admin-login');
+        global.LorraineAuth.renderTrialGate(stage, ctx);
+        return;
+      }
       global.LorraineAuth.renderGuest(stage, ctx);
       return;
     }

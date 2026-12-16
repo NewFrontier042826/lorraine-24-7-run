@@ -17,6 +17,7 @@
 - Fixed Telegram approval link route collision (`?tgDecide=1`) and added Telegram credential validation + error reporting in `lib/lorraine/trial.js`.
 - Added "View registered" admin passcode flow (`admin-registered`) to display registered emails and nicknames on the access gate, plus optional Nickname field on Early Access signup.
 - Removed the `admin-panel` ("Expiring Single-User Codes") page from `js/w0-auth.js` so admin login enters the workspace directly (one code per user only).
+- Fixed admin workspace entry so `admin-login` (`enterWorkspace`) and `admin-enter` issue a valid user session (`lorraine_sid`) alongside admin/trial cookies, unblocking direct workspace access from Admin Door, Sign-in Admin Access, and Pricing Admin Access.
 - Removed `CRM` from the `pricing.html` page `<title>` (`Pricing — Lorraine`).
 
 ## Next tasks

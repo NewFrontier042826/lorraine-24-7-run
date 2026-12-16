@@ -401,7 +401,11 @@
       if (admBack) admBack.addEventListener('click', function () {
         ui.error = '';
         ui.gateView = 'code';
-        renderTrialGate(stage, ctx);
+        if (st.trialUnlocked && !st.forceInviteGate && !st.authenticated) {
+          renderGuest(stage, ctx);
+        } else {
+          renderTrialGate(stage, ctx);
+        }
       });
       var admForm = stage.querySelector('#lorAdminLoginForm');
       if (admForm) {
@@ -418,12 +422,16 @@
           ui.error = '';
           renderTrialGate(stage, ctx);
           try {
-            await postJson('/api/lorraine/trial', { action: 'admin-login', password: pw });
-            var res = await postJson('/api/lorraine/trial', { action: 'admin-enter' });
+            var res = await postJson('/api/lorraine/trial', {
+              action: 'admin-login',
+              password: pw,
+              enterWorkspace: true,
+            });
             st.trialBusy = false;
             st.trialUnlocked = true;
             st.forceInviteGate = false;
             st.trialExpired = false;
+            st.isAdmin = true;
             st.trialRemainingMs = Number(res && res.remainingMs) || 0;
             ui.gateView = 'code';
             ctx.setNotice('Admin Access unlocked.', false);

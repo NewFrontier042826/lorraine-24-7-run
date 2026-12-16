@@ -1375,6 +1375,12 @@
           });
           var data = await resp.json().catch(function () { return {}; });
           if (resp.ok && data && data.isAdmin && data.valid) {
+            await fetch('/api/lorraine/trial', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'admin-enter' }),
+            }).catch(function () {});
             global.location.href = dest;
             return;
           }
