@@ -884,6 +884,7 @@
                       '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="sms" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto SMS</button>' +
                       '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="email" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto Email</button>'
                     : '') +
+                  '<button type="button" class="lor-btn lor-btn-sm" data-remove-lead="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Remove</button>' +
                 '</div>' +
               '</div>' +
               (expanded
@@ -986,6 +987,38 @@
     stage.querySelectorAll('[data-lead-act]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         triggerContainerChannel(btn.getAttribute('data-lead-act'), [btn.getAttribute('data-id')]);
+      });
+    });
+
+    stage.querySelectorAll('[data-remove-lead]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        if (state.batchBusy) return;
+        var leadId = btn.getAttribute('data-remove-lead');
+        if (!leadId) return;
+        state.batchBusy = true;
+        renderContainerView(stage, viewKey);
+        try {
+          var res = await global.LorraineW0.apiPost('/api/lorraine/pipeline', {
+            action: 'remove-lead',
+            leadId: leadId,
+          });
+          state.batchBusy = false;
+          if (res && res.user) {
+            state.user = res.user;
+          } else if (state.user && Array.isArray(state.user.leads)) {
+            state.user.leads = state.user.leads.filter(function (l) {
+              return l && l.id !== leadId;
+            });
+          }
+          if (state.expandedLeadId === leadId) state.expandedLeadId = '';
+          updateChrome();
+          renderContainerView(stage, viewKey);
+          setNotice('Lead removed.', false);
+        } catch (err) {
+          state.batchBusy = false;
+          setNotice((err && err.message) || 'Failed to remove lead.', true);
+          renderContainerView(stage, viewKey);
+        }
       });
     });
   }
