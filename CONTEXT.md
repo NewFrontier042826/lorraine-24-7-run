@@ -13,6 +13,7 @@
 
 ## Status
 - Extracted from `flicker-app-store-web` into standalone independent repository `NewFrontier042826/lorraine-24-7-run` and deployed to Vercel.
+- Fixed Telegram approval link route collision (`?tgDecide=1`) and added Telegram credential validation + error reporting in `lib/lorraine/trial.js`.
 
 ## Next tasks
-- Verify environment variables (Upstash KV, Gemini API, Twilio, Google OAuth) in the `lorraine-24-7-run` Vercel project if needed.
+- Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.
