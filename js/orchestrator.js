@@ -377,6 +377,27 @@
     var durationSec = state.callStartedAt ? Math.max(1, Math.round((Date.now() - state.callStartedAt) / 1000)) : 0;
 
     if (currentLead) {
+      // Parallel BG: Audio Script Seeker (next meeting, official appointment date, warm/hot client)
+      if (state.autoCallMode && transcript) {
+        var lowerTx = transcript.toLowerCase();
+        var isWarmHot = /\b(yes|sure|interested|book|schedule|send|tomorrow|next week|oo|sige|pwede|appointment|meeting)\b/i.test(lowerTx);
+        var dateMatch = transcript.match(/\b(\d{4}-\d{2}-\d{2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:st|nd|rd|th)?(?:\s*,?\s*\d{4})?|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:\s+at\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?)?)\b/i);
+        var officialDate = dateMatch ? dateMatch[0] : '';
+        if (officialDate) {
+          currentLead.appointmentAt = officialDate;
+          currentLead.bucket = 'follow_up';
+        } else if (isWarmHot) {
+          currentLead.bucket = 'follow_up';
+        }
+        state.stream.push({
+          type: 'step',
+          tag: 'BG Audio Script Seeker',
+          text: (currentLead.business || currentLead.name || 'Lead') +
+            ' · Temp: ' + (isWarmHot ? 'Warm/Hot -> For Follow-Up' : 'Standard') +
+            (officialDate ? ' · IMPORTANT Official Appointment: ' + officialDate : ' · Next meeting: pending'),
+        });
+      }
+
       // Step 3B ($W4): Fire post-call categorization + follow-up + appointment in background while dialing next
       global.LorraineW4.runPostCallAsync({
         lead: currentLead,
@@ -509,9 +530,15 @@
             },
           });
         }
-        state.queue = dialQueue;
+        state.queue = dialQueue.slice(0, 10);
+        state.running = false;
+        state.pendingRunBatch = {
+          leads: state.queue,
+          prompt: cleanPrompt,
+          step: 'choose',
+        };
         updateChrome();
-        startActiveLeadOutreach(0);
+        render();
         return;
       }
       state.activeView = 'filters';
@@ -676,6 +703,67 @@
       );
     }).join('');
 
+    var pendingHtml = '';
+    if (!state.running && state.pendingRunBatch && state.pendingRunBatch.leads && state.pendingRunBatch.leads.length) {
+      var pb = state.pendingRunBatch;
+      var leadCount = pb.leads.length;
+      if (pb.step === 'choose') {
+        pendingHtml =
+          '<div class="lor-step-card" style="margin-top:12px">' +
+            '<div class="lor-step-head">' +
+              '<span class="lor-step-tag">Run Ready · ' + leadCount + ' Client Calls</span>' +
+            '</div>' +
+            '<div class="lor-muted" style="margin-bottom:10px">Choose how to launch this batch:</div>' +
+            '<div class="lor-action-bar" style="flex-wrap:wrap;gap:8px">' +
+              '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" id="lorChoiceBatchCall">Batch Call</button>' +
+              '<button type="button" class="lor-btn lor-btn-sm" id="lorChoiceBatchSms">Batch SMS</button>' +
+              '<button type="button" class="lor-btn lor-btn-sm" id="lorChoiceBatchEmail">Batch Email</button>' +
+            '</div>' +
+          '</div>';
+      } else if (pb.step === 'call_mode') {
+        pendingHtml =
+          '<div class="lor-step-card" style="margin-top:12px">' +
+            '<div class="lor-step-head">' +
+              '<span class="lor-step-tag">Batch Call · ' + leadCount + ' Leads</span>' +
+            '</div>' +
+            '<div class="lor-muted" style="margin-bottom:10px">Select call mode. Auto Call runs background transcription (Transcribe Usapan) and parallel Audio Script Seeker (next meeting, official appointment date, warm/hot client -> For Follow-Up).</div>' +
+            '<div class="lor-action-bar" style="flex-wrap:wrap;gap:8px">' +
+              '<button type="button" class="lor-btn lor-btn-sm" id="lorCallModeManual">Manual Call</button>' +
+              '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" id="lorCallModeAuto">Auto Call (' + leadCount + ' Client Calls)</button>' +
+              '<button type="button" class="lor-btn lor-btn-sm" id="lorChoiceBack">Back</button>' +
+            '</div>' +
+          '</div>';
+      } else if (pb.step === 'sms_prep') {
+        var defaultSms = pb.smsText || ('Hi {{name}}, reaching out regarding ' + (pb.prompt || 'our offer') + '. Would love to connect for a quick 5-minute chat.');
+        pendingHtml =
+          '<div class="lor-step-card" style="margin-top:12px">' +
+            '<div class="lor-step-head">' +
+              '<span class="lor-step-tag">Prepared Batch SMS · ' + leadCount + ' Leads</span>' +
+            '</div>' +
+            '<textarea id="lorPreparedSms" class="lor-input" rows="3" style="width:100%;margin-bottom:10px">' + esc(defaultSms) + '</textarea>' +
+            '<div class="lor-action-bar" style="gap:8px">' +
+              '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" id="lorSendBatchSms">Send Batch SMS</button>' +
+              '<button type="button" class="lor-btn lor-btn-sm" id="lorChoiceBack">Back</button>' +
+            '</div>' +
+          '</div>';
+      } else if (pb.step === 'email_prep') {
+        var defaultSubj = pb.emailSubj || ('Quick question for {{business}} — ' + (pb.prompt || 'Partnership'));
+        var defaultBody = pb.emailBody || ('Hi {{name}},\n\nI came across {{business}} and wanted to share a quick idea around ' + (pb.prompt || 'your growth') + '.\n\nAre you open to a brief 10-minute call this week?\n\nBest regards,');
+        pendingHtml =
+          '<div class="lor-step-card" style="margin-top:12px">' +
+            '<div class="lor-step-head">' +
+              '<span class="lor-step-tag">Prepared Batch Email · ' + leadCount + ' Leads</span>' +
+            '</div>' +
+            '<input id="lorPreparedEmailSubj" class="lor-input" type="text" style="width:100%;margin-bottom:8px" value="' + esc(defaultSubj) + '" placeholder="Email subject" />' +
+            '<textarea id="lorPreparedEmailBody" class="lor-input" rows="5" style="width:100%;margin-bottom:10px">' + esc(defaultBody) + '</textarea>' +
+            '<div class="lor-action-bar" style="gap:8px">' +
+              '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" id="lorSendBatchEmail">Send Batch Email</button>' +
+              '<button type="button" class="lor-btn lor-btn-sm" id="lorChoiceBack">Back</button>' +
+            '</div>' +
+          '</div>';
+      }
+    }
+
     var activeHtml = '';
     if (state.running && state.activeOutreach) {
       activeHtml = global.LorraineW2.renderActiveCallCard({
@@ -696,8 +784,105 @@
       '<div class="lor-canvas">' +
         streamHtml +
         renderCloneStrip() +
+        pendingHtml +
         activeHtml +
       '</div>';
+
+    var cCallBtn = el('lorChoiceBatchCall');
+    if (cCallBtn) {
+      cCallBtn.addEventListener('click', function () {
+        state.pendingRunBatch.step = 'call_mode';
+        render();
+      });
+    }
+    var cSmsBtn = el('lorChoiceBatchSms');
+    if (cSmsBtn) {
+      cSmsBtn.addEventListener('click', function () {
+        state.pendingRunBatch.step = 'sms_prep';
+        render();
+      });
+    }
+    var cEmailBtn = el('lorChoiceBatchEmail');
+    if (cEmailBtn) {
+      cEmailBtn.addEventListener('click', function () {
+        state.pendingRunBatch.step = 'email_prep';
+        render();
+      });
+    }
+    var cBackBtn = el('lorChoiceBack');
+    if (cBackBtn) {
+      cBackBtn.addEventListener('click', function () {
+        state.pendingRunBatch.step = 'choose';
+        render();
+      });
+    }
+    var cManualBtn = el('lorCallModeManual');
+    if (cManualBtn) {
+      cManualBtn.addEventListener('click', function () {
+        state.autoCallMode = false;
+        state.queue = state.pendingRunBatch.leads.slice(0, 10);
+        state.pendingRunBatch = null;
+        state.running = true;
+        updateChrome();
+        startActiveLeadOutreach(0);
+      });
+    }
+    var cAutoBtn = el('lorCallModeAuto');
+    if (cAutoBtn) {
+      cAutoBtn.addEventListener('click', function () {
+        state.autoCallMode = true;
+        state.queue = state.pendingRunBatch.leads.slice(0, 10);
+        state.pendingRunBatch = null;
+        state.running = true;
+        updateChrome();
+        startActiveLeadOutreach(0);
+      });
+    }
+    var sendSmsBtn = el('lorSendBatchSms');
+    if (sendSmsBtn) {
+      sendSmsBtn.addEventListener('click', async function () {
+        var smsEl = el('lorPreparedSms');
+        var msgText = smsEl ? smsEl.value.trim() : '';
+        if (!msgText) {
+          setNotice('Please enter an SMS message first.', true);
+          return;
+        }
+        var leads = state.pendingRunBatch.leads.slice(0, 10);
+        state.pendingRunBatch = null;
+        state.stream.push({ type: 'step', tag: 'Batch SMS · Dispatched', text: 'Prepared SMS sent to ' + leads.length + ' leads.' });
+        render();
+        for (var i = 0; i < leads.length; i++) {
+          var l = leads[i];
+          var personalized = msgText.replace(/\{\{name\}\}/gi, l.name || l.business || 'there').replace(/\{\{business\}\}/gi, l.business || 'your team');
+          await global.LorraineW2.fireConcurrentOutreach(l, { channels: ['sms'], customSms: personalized }).catch(function () {});
+        }
+        setNotice('Batch SMS completed for ' + leads.length + ' leads.');
+      });
+    }
+    var sendEmailBtn = el('lorSendBatchEmail');
+    if (sendEmailBtn) {
+      sendEmailBtn.addEventListener('click', async function () {
+        var subjEl = el('lorPreparedEmailSubj');
+        var bodyEl = el('lorPreparedEmailBody');
+        var subj = subjEl ? subjEl.value.trim() : '';
+        var body = bodyEl ? bodyEl.value.trim() : '';
+        if (!subj || !body) {
+          setNotice('Please enter both email subject and body.', true);
+          return;
+        }
+        var leads = state.pendingRunBatch.leads.slice(0, 10);
+        state.pendingRunBatch = null;
+        state.stream.push({ type: 'step', tag: 'Batch Email · Dispatched', text: 'Prepared Email ("' + subj + '") sent to ' + leads.length + ' leads.' });
+        render();
+        for (var i = 0; i < leads.length; i++) {
+          var l = leads[i];
+          var pSubj = subj.replace(/\{\{name\}\}/gi, l.name || l.business || 'there').replace(/\{\{business\}\}/gi, l.business || 'your team');
+          var pBody = body.replace(/\{\{name\}\}/gi, l.name || l.business || 'there').replace(/\{\{business\}\}/gi, l.business || 'your team');
+          await global.LorraineW2.fireConcurrentOutreach(l, { channels: ['email'], customEmailSubject: pSubj, customEmailBody: pBody }).catch(function () {});
+        }
+        setNotice('Batch Email completed for ' + leads.length + ' leads.');
+      });
+    }
 
     var voipBtn = el('lorVoipDialBtn');
     if (voipBtn && state.activeOutreach) {
@@ -1229,6 +1414,131 @@
     });
   }
 
+  function renderAppointmentsView(stage) {
+    var allLeads = (state.user && Array.isArray(state.user.leads)) ? state.user.leads : [];
+    var appts = allLeads.filter(function (l) {
+      return Boolean(l && (l.appointmentAt || l.followupLabel));
+    });
+
+    var rowsHtml = appts.length
+      ? appts.map(function (l) {
+          var meta = [l.name, l.phone, l.email, l.location].filter(Boolean).join(' · ');
+          return (
+            '<div class="lor-lead-row">' +
+              '<div class="lor-lead-top">' +
+                '<div style="min-width:0">' +
+                  '<div class="lor-lead-name">' + esc(l.business || l.name || 'Client') + '</div>' +
+                  '<div class="lor-lead-sub">' + esc(meta || 'No contact details') + '</div>' +
+                '</div>' +
+                '<div class="lor-action-bar">' +
+                  categoryBadgeHtml(l) +
+                '</div>' +
+              '</div>' +
+              '<div class="lor-lead-detail" style="margin-top:8px">' +
+                (l.appointmentAt ? '<div><strong>IMPORTANT · Official Date of Appointment:</strong> ' + esc(l.appointmentAt) + '</div>' : '') +
+                (l.followupLabel ? '<div><strong>Next Meeting Schedule:</strong> ' + esc(l.followupLabel) + '</div>' : '') +
+              '</div>' +
+            '</div>'
+          );
+        }).join('')
+      : '<div class="lor-lead-row"><div class="lor-muted">No official appointments yet. Run Auto Call to detect appointment dates and next meeting schedules.</div></div>';
+
+    stage.innerHTML =
+      '<div class="lor-canvas">' +
+        '<div class="lor-container-head">' +
+          '<h1 class="lor-title">Appointments (' + appts.length + ')</h1>' +
+        '</div>' +
+        '<div class="lor-list">' + rowsHtml + '</div>' +
+      '</div>';
+  }
+
+  function renderMaterialsView(stage) {
+    var tier = (state.user && state.user.tier) || 't1_tens';
+    var isHigherTier = tier !== 't1_tens' || state.isAdmin;
+    if (!isHigherTier) {
+      stage.innerHTML =
+        '<div class="lor-canvas">' +
+          '<div class="lor-step-card">' +
+            '<div class="lor-step-head">' +
+              '<span class="lor-step-tag">Higher Tier Feature</span>' +
+              '<span class="lor-chip">Pro / Enterprise / Millions</span>' +
+            '</div>' +
+            '<h1 class="lor-title">Presentation Materials</h1>' +
+            '<p class="lor-muted">Upgrade to Pro, Enterprise, or Millions to store and attach pitch decks, brochures, and presentation materials to your outreach runs.</p>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+
+    var stored = [];
+    try {
+      stored = JSON.parse(localStorage.getItem('lorraine_materials_v1') || '[]');
+      if (!Array.isArray(stored)) stored = [];
+    } catch (_e) {
+      stored = [];
+    }
+
+    var listHtml = stored.length
+      ? stored.map(function (m, idx) {
+          return (
+            '<div class="lor-lead-row">' +
+              '<div class="lor-lead-top">' +
+                '<div style="min-width:0">' +
+                  '<div class="lor-lead-name">' + esc(m.title || 'Untitled Material') + '</div>' +
+                  '<div class="lor-lead-sub">' + esc(m.url || 'No link') + (m.notes ? ' · ' + esc(m.notes) : '') + '</div>' +
+                '</div>' +
+                '<div class="lor-action-bar">' +
+                  (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener" class="lor-btn lor-btn-sm">Open</a>' : '') +
+                  '<button type="button" class="lor-btn lor-btn-sm" data-del-mat="' + idx + '">Remove</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('')
+      : '<div class="lor-lead-row"><div class="lor-muted">No presentation materials added yet.</div></div>';
+
+    stage.innerHTML =
+      '<div class="lor-canvas">' +
+        '<div class="lor-container-head">' +
+          '<h1 class="lor-title">Presentation Materials (' + stored.length + ')</h1>' +
+        '</div>' +
+        '<div class="lor-step-card" style="margin-bottom:14px">' +
+          '<div class="lor-step-head"><span class="lor-step-tag">Add Material</span></div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' +
+            '<input id="lorMatTitle" class="lor-input" type="text" placeholder="Deck / Material Title" style="flex:1;min-width:180px" />' +
+            '<input id="lorMatUrl" class="lor-input" type="url" placeholder="https://..." style="flex:1;min-width:180px" />' +
+            '<input id="lorMatNotes" class="lor-input" type="text" placeholder="Short pitch note" style="flex:1;min-width:180px" />' +
+            '<button type="button" id="lorAddMatBtn" class="lor-btn lor-btn-primary lor-btn-sm">Add</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lor-list">' + listHtml + '</div>' +
+      '</div>';
+
+    var addBtn = el('lorAddMatBtn');
+    if (addBtn) {
+      addBtn.addEventListener('click', function () {
+        var t = (el('lorMatTitle') && el('lorMatTitle').value.trim()) || '';
+        var u = (el('lorMatUrl') && el('lorMatUrl').value.trim()) || '';
+        var n = (el('lorMatNotes') && el('lorMatNotes').value.trim()) || '';
+        if (!t) {
+          setNotice('Enter a material title.', true);
+          return;
+        }
+        stored.unshift({ title: t, url: u, notes: n, createdAt: new Date().toISOString() });
+        localStorage.setItem('lorraine_materials_v1', JSON.stringify(stored));
+        renderMaterialsView(stage);
+      });
+    }
+    stage.querySelectorAll('[data-del-mat]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = Number(btn.getAttribute('data-del-mat'));
+        stored.splice(idx, 1);
+        localStorage.setItem('lorraine_materials_v1', JSON.stringify(stored));
+        renderMaterialsView(stage);
+      });
+    });
+  }
+
   function renderClonesView(stage) {
     var isMillions = global.LorraineW5 && global.LorraineW5.isMillionsEnabled(state.user);
     if (!isMillions) {
@@ -1317,9 +1627,53 @@
     var defaultPrompt = (latestGroup && latestGroup.prompt) || '';
     var c1 = state.clones.CLONE_1 || { status: 'Ready', detail: 'Idle' };
     var c2 = state.clones.CLONE_2 || { status: 'Ready', detail: 'Idle' };
+    var subtab = state.clonesSubtab || 'profiles';
+
+    var subtabBar =
+      '<div class="lor-action-bar" style="margin-bottom:12px;gap:8px">' +
+        '<button type="button" class="lor-btn lor-btn-sm' + (subtab === 'profiles' ? ' lor-btn-primary' : '') + '" id="lorClonesTabProfiles">Clone Profiles</button>' +
+        '<button type="button" class="lor-btn lor-btn-sm' + (subtab === 'voice_logs' ? ' lor-btn-primary' : '') + '" id="lorClonesTabVoiceLogs">Recorded Voice Logs of Clones</button>' +
+      '</div>';
+
+    if (subtab === 'voice_logs') {
+      var allLeads = (state.user && Array.isArray(state.user.leads)) ? state.user.leads : [];
+      var voiceLogs = allLeads.filter(function (l) { return Boolean(l && l.transcript); });
+      var logsHtml = voiceLogs.length
+        ? voiceLogs.map(function (l) {
+            return (
+              '<div class="lor-lead-row">' +
+                '<div class="lor-lead-top">' +
+                  '<div style="min-width:0">' +
+                    '<div class="lor-lead-name">' + esc(l.business || l.name || 'Client') + ' · ' + esc(l.cloneId || 'CLONE_1') + '</div>' +
+                    '<div class="lor-lead-sub">' + esc(l.phone || l.email || 'Voice Call') + '</div>' +
+                  '</div>' +
+                  '<div class="lor-action-bar">' + categoryBadgeHtml(l) + '</div>' +
+                '</div>' +
+                '<div class="lor-lead-detail" style="margin-top:8px">' +
+                  '<div><strong>Recorded Voice Log:</strong> ' + esc(l.transcript) + '</div>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('')
+        : '<div class="lor-lead-row"><div class="lor-muted">No recorded voice logs of clones yet. Launch 2x Clones or Auto Call to record voice logs.</div></div>';
+
+      stage.innerHTML =
+        '<div class="lor-canvas">' +
+          subtabBar +
+          '<div class="lor-container-head"><h1 class="lor-title">Recorded Voice Logs of Clones (' + voiceLogs.length + ')</h1></div>' +
+          '<div class="lor-list">' + logsHtml + '</div>' +
+        '</div>';
+
+      var tProf = el('lorClonesTabProfiles');
+      if (tProf) tProf.addEventListener('click', function () { state.clonesSubtab = 'profiles'; renderClonesView(stage); });
+      var tLogs = el('lorClonesTabVoiceLogs');
+      if (tLogs) tLogs.addEventListener('click', function () { state.clonesSubtab = 'voice_logs'; renderClonesView(stage); });
+      return;
+    }
 
     stage.innerHTML =
       '<div class="lor-canvas">' +
+        subtabBar +
         '<div class="lor-step-card">' +
           '<div class="lor-step-head">' +
             '<span class="lor-step-tag">millions · 2x Parallel Clones</span>' +
@@ -1347,6 +1701,11 @@
           '</div>' +
         '</div>' +
       '</div>';
+
+    var tProf2 = el('lorClonesTabProfiles');
+    if (tProf2) tProf2.addEventListener('click', function () { state.clonesSubtab = 'profiles'; renderClonesView(stage); });
+    var tLogs2 = el('lorClonesTabVoiceLogs');
+    if (tLogs2) tLogs2.addEventListener('click', function () { state.clonesSubtab = 'voice_logs'; renderClonesView(stage); });
 
     var clonesForm = el('lorClonesForm');
     if (clonesForm) {
@@ -1424,6 +1783,16 @@
 
     if (state.activeView === 'sleep_mode') {
       renderSleepModeView(stage);
+      return;
+    }
+
+    if (state.activeView === 'appointments') {
+      renderAppointmentsView(stage);
+      return;
+    }
+
+    if (state.activeView === 'materials') {
+      renderMaterialsView(stage);
       return;
     }
 
