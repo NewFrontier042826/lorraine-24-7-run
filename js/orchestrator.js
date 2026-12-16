@@ -285,6 +285,20 @@
     }
   }
 
+  function triggerNativeDialer(phoneOrHref) {
+    if (!phoneOrHref) return;
+    var href = String(phoneOrHref).indexOf('tel:') === 0
+      ? String(phoneOrHref)
+      : 'tel:' + String(phoneOrHref).replace(/[^+\d]/g, '');
+    if (!href || href === 'tel:') return;
+    var a = document.createElement('a');
+    a.href = href;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
   function startActiveLeadOutreach(index) {
     if (!state.running || index >= state.queue.length) {
       state.running = false;
@@ -311,6 +325,11 @@
       global.LorraineW3.start(updateTranscriptDom);
     }
     render();
+
+    var ent = (state.user && state.user.entitlements) || {};
+    if (!ent.voip && ent.nativeDialer !== false && lead && lead.phone) {
+      triggerNativeDialer(lead.phone);
+    }
 
     // Step 2 ($W2): Auto Call + Auto Email + Auto SMS concurrently
     global.LorraineW2.fireConcurrentOutreach(lead, { channels: ['call', 'email', 'sms'] })
