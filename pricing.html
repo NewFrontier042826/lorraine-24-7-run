@@ -349,8 +349,8 @@
         fetch('/api/lorraine/trial', { method: 'GET', headers: { Accept: 'application/json' } })
           .then(function (r) { return r.json(); })
           .then(function (d) {
-            var joined = Number(d && d.earlyAccessJoined) || 0;
-            var left = Math.max(0, 10 - joined);
+            var approved = Number(d && d.earlyAccessApproved) || 0;
+            var left = Math.max(0, 10 - approved);
             slotsEl.textContent = left + '/10 slots left';
           })
           .catch(function () {});
