@@ -1222,11 +1222,47 @@ body {
   color: var(--muted, #8e8ea0);
 }
 
-/* Work While You (Sleep Mode) */
+/* Work While You (Sleep Mode) & Batch Cards */
 .lor-sleep-wrap {
-  max-width: 680px;
+  max-width: 820px;
   margin: 0 auto;
   padding: 24px 16px;
+}
+.lor-sleep-batches {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lor-sleep-section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.lor-batch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.lor-batch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  background: var(--bg, #ffffff);
+}
+.lor-batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+.lor-batch-leads {
+  margin-top: 4px;
 }
 .lor-sleep-grid {
   display: grid;

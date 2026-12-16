@@ -51,26 +51,51 @@
     return saveGroups(userEmail, current);
   }
 
-  function extractTags(group) {
+  var SLICE_LABELS = {
+    age: 'Age',
+    location: 'Location',
+    role: 'Role',
+    industry: 'Industry',
+    signal: 'Signal',
+    contact: 'Contact',
+  };
+
+  function extractProfilingItems(group) {
     if (!group) return [];
-    if (Array.isArray(group.tags) && group.tags.length) return group.tags;
-    if (Array.isArray(group.slices) && group.slices.length) return group.slices;
-    if (Array.isArray(group.filters)) return group.filters;
-    if (group.filters && typeof group.filters === 'object') {
-      return Object.keys(group.filters)
-        .map(function (k) {
-          var v = group.filters[k];
-          if (!v) return '';
-          if (typeof v === 'object') {
-            var vals = Array.isArray(v.presets) ? v.presets.slice() : [];
-            if (v.custom && String(v.custom).trim()) vals.push(String(v.custom).trim());
-            return vals.join(', ');
-          }
-          return String(v);
-        })
-        .filter(Boolean);
+    if (group.filters && typeof group.filters === 'object' && !Array.isArray(group.filters)) {
+      var items = [];
+      Object.keys(group.filters).forEach(function (k) {
+        var v = group.filters[k];
+        if (!v) return;
+        var valText = '';
+        if (typeof v === 'object') {
+          var vals = Array.isArray(v.presets) ? v.presets.slice() : [];
+          if (v.custom && String(v.custom).trim()) vals.push(String(v.custom).trim());
+          valText = vals.join(', ');
+        } else {
+          valText = String(v);
+        }
+        if (valText) {
+          items.push({ label: SLICE_LABELS[k] || k, value: valText });
+        }
+      });
+      if (items.length) return items;
     }
-    return group.summary ? [String(group.summary)] : [];
+    var rawTags = [];
+    if (Array.isArray(group.tags) && group.tags.length) rawTags = group.tags;
+    else if (Array.isArray(group.slices) && group.slices.length) rawTags = group.slices;
+    else if (Array.isArray(group.filters)) rawTags = group.filters;
+    else if (group.summary) rawTags = [String(group.summary)];
+    return rawTags.filter(Boolean).map(function (t) {
+      return { label: '', value: String(t) };
+    });
+  }
+
+  function formatBatchTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   }
 
   function categoryBadgeHtml(lead) {
@@ -112,43 +137,56 @@
     var leads = Array.isArray(group.leads) ? group.leads : [];
     var leadCount = typeof group.count === 'number' ? group.count : leads.length;
     var countText = leadCount + (leadCount === 1 ? ' lead' : ' leads');
-    var tags = extractTags(group);
+    var timeText = formatBatchTime(group.createdAt);
+    var subText = [countText, timeText].filter(Boolean).join(' · ');
+    var profileItems = extractProfilingItems(group);
+    var disabledAttr = batchBusy || !leads.length ? ' disabled' : '';
 
-    var tagsHtml = tags.length
+    var tagsHtml = profileItems.length
       ? '<div class="lor-chips">' +
-          tags.map(function (t) {
-            return '<span class="lor-chip">' + esc(t) + '</span>';
+          profileItems.map(function (item) {
+            var text = item.label ? item.label + ': ' + item.value : item.value;
+            return '<span class="lor-chip">' + esc(text) + '</span>';
           }).join('') +
         '</div>'
       : '';
 
     var focusBtnClass = isFocused ? 'lor-btn lor-btn-sm lor-btn-primary' : 'lor-btn lor-btn-sm';
-    var focusBtnLabel = isFocused ? 'Unfocus' : 'Focus';
+    var focusBtnLabel = isFocused ? 'Hide Leads' : 'View Leads';
+
+    var batchActionsHtml = canRun
+      ? '<div class="lor-batch-actions">' +
+          '<button type="button" class="lor-btn lor-btn-sm" data-flt-batch-act="call" data-group-id="' + esc(gid) + '"' + disabledAttr + '>Auto Call</button>' +
+          '<button type="button" class="lor-btn lor-btn-sm" data-flt-batch-act="sms" data-group-id="' + esc(gid) + '"' + disabledAttr + '>Auto Msg</button>' +
+          '<button type="button" class="lor-btn lor-btn-sm" data-flt-batch-act="email" data-group-id="' + esc(gid) + '"' + disabledAttr + '>Auto Email</button>' +
+        '</div>'
+      : '';
 
     var expandedHtml = '';
     if (isFocused) {
       expandedHtml = leads.length
-        ? '<div class="lor-list">' +
+        ? '<div class="lor-list lor-batch-leads">' +
             leads.map(function (lead) {
               return renderLeadRow(lead, canRun, batchBusy);
             }).join('') +
           '</div>'
-        : '<div class="lor-lead-detail"><div class="lor-muted">No leads in this group.</div></div>';
+        : '<div class="lor-lead-detail"><div class="lor-muted">No leads in this batch.</div></div>';
     }
 
     return (
-      '<div class="lor-lead-row" data-group-id="' + esc(gid) + '">' +
+      '<div class="lor-batch-card" data-group-id="' + esc(gid) + '">' +
         '<div class="lor-lead-top">' +
           '<div style="min-width:0">' +
-            '<div class="lor-lead-name">' + esc(group.label || 'Filter Group') + '</div>' +
-            '<div class="lor-lead-sub">' + esc(countText) + '</div>' +
+            '<div class="lor-lead-name">' + esc(group.label || 'Batch') + '</div>' +
+            '<div class="lor-lead-sub">' + esc(subText) + '</div>' +
           '</div>' +
           '<div class="lor-action-bar">' +
             '<button type="button" class="' + focusBtnClass + '" data-flt-focus="' + esc(gid) + '">' + focusBtnLabel + '</button>' +
-            '<button type="button" class="lor-btn lor-btn-sm" data-flt-leave="' + esc(gid) + '">Leave</button>' +
+            '<button type="button" class="lor-btn lor-btn-sm" data-flt-leave="' + esc(gid) + '">Remove</button>' +
           '</div>' +
         '</div>' +
         tagsHtml +
+        batchActionsHtml +
         expandedHtml +
       '</div>'
     );
@@ -163,17 +201,19 @@
     var canRun = typeof options.onRunAction === 'function';
 
     var listHtml = groups.length
-      ? groups.map(function (g) {
-          return renderGroupRow(g, focusedGroupId, canRun, batchBusy);
-        }).join('')
-      : '<div class="lor-lead-row"><div class="lor-muted">No saved filter groups yet. Pick slices on Home and tap Run.</div></div>';
+      ? '<div class="lor-batch-grid">' +
+          groups.map(function (g) {
+            return renderGroupRow(g, focusedGroupId, canRun, batchBusy);
+          }).join('') +
+        '</div>'
+      : '<div class="lor-list"><div class="lor-lead-row"><div class="lor-muted">No saved batches yet. Pick profiling slices on Home and tap Run.</div></div></div>';
 
     container.innerHTML =
       '<div class="lor-canvas">' +
         '<div class="lor-row-between">' +
-          '<h1 class="lor-title">Filters (' + groups.length + ')</h1>' +
+          '<h1 class="lor-title">Batches (' + groups.length + ')</h1>' +
         '</div>' +
-        '<div class="lor-list">' + listHtml + '</div>' +
+        listHtml +
       '</div>';
 
     container.querySelectorAll('[data-flt-focus]').forEach(function (btn) {
@@ -193,6 +233,20 @@
     });
 
     if (canRun) {
+      container.querySelectorAll('[data-flt-batch-act]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var channel = btn.getAttribute('data-flt-batch-act');
+          var gid = btn.getAttribute('data-group-id');
+          var group = groups.find(function (g) { return String(g.id) === String(gid); });
+          var leadIds = group && Array.isArray(group.leads)
+            ? group.leads.map(function (l) { return l && l.id; }).filter(Boolean)
+            : [];
+          if (channel && leadIds.length) {
+            options.onRunAction(channel, leadIds, gid);
+          }
+        });
+      });
+
       container.querySelectorAll('[data-flt-act]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var channel = btn.getAttribute('data-flt-act');
@@ -210,6 +264,8 @@
     saveGroups: saveGroups,
     addGroup: addGroup,
     removeGroup: removeGroup,
+    extractProfilingItems: extractProfilingItems,
+    formatBatchTime: formatBatchTime,
     render: render,
   };
 })(window);

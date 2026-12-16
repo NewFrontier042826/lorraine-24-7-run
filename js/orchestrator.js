@@ -149,7 +149,7 @@
 
     var titles = {
       chat: 'Lorraine',
-      filters: 'Filters',
+      filters: 'Batches',
       the_leads: 'The Leads',
       for_follow_up: 'For Follow-Up',
       ice_clients: 'Cold Clients',
@@ -952,9 +952,58 @@
     });
   }
 
+  async function runBatchChannelAction(channel, leadIds, tagPrefix, groupId) {
+    if (state.batchBusy || !global.LorraineW2) return;
+    if (!Array.isArray(leadIds) || !leadIds.length) {
+      setNotice('No leads in this batch.', true);
+      return;
+    }
+    state.batchBusy = true;
+    render();
+    try {
+      var res = await global.LorraineW2.runContainerAction('leads', channel, leadIds);
+      state.batchBusy = false;
+      if (channel === 'call') {
+        var queue = (res && res.queue) || [];
+        if (!queue.length) {
+          setNotice('No dialable phone numbers found.', true);
+          render();
+          return;
+        }
+        state.activeView = 'chat';
+        state.running = true;
+        state.queue = queue;
+        appendStreamItem({
+          type: 'prep',
+          tag: (tagPrefix || 'Batches') + ' · Auto Call',
+          text: 'Starting Auto Call sequence for ' + queue.length + ' lead(s).',
+        });
+        updateChrome();
+        startActiveLeadOutreach(0);
+        return;
+      }
+      if (res && res.user) state.user = res.user;
+      if (groupId) {
+        if (!state.sleepBatchStatus) state.sleepBatchStatus = {};
+        var chLabel = channel === 'sms' ? 'Auto Msg' : 'Auto Email';
+        state.sleepBatchStatus[groupId] = chLabel + ': ' + ((res && res.sent) || 0) + ' sent';
+      }
+      updateChrome();
+      setNotice(
+        channel.toUpperCase() + ': ' + ((res && res.sent) || 0) + ' sent, ' + ((res && res.skipped) || 0) + ' skipped.',
+        false
+      );
+      render();
+    } catch (err) {
+      state.batchBusy = false;
+      setNotice((err && err.message) || 'Action failed.', true);
+      render();
+    }
+  }
+
   function renderFiltersView(stage) {
     if (!global.LorraineFiltersTab) {
-      stage.innerHTML = '<div class="lor-canvas"><p class="lor-muted">Filters unavailable.</p></div>';
+      stage.innerHTML = '<div class="lor-canvas"><p class="lor-muted">Batches unavailable.</p></div>';
       return;
     }
     global.LorraineFiltersTab.render(stage, {
@@ -971,44 +1020,8 @@
         updateChrome();
         render();
       },
-      onRunAction: async function (channel, leadIds) {
-        if (state.batchBusy || !global.LorraineW2) return;
-        state.batchBusy = true;
-        render();
-        try {
-          var res = await global.LorraineW2.runContainerAction('leads', channel, leadIds);
-          state.batchBusy = false;
-          if (channel === 'call') {
-            var queue = (res && res.queue) || [];
-            if (!queue.length) {
-              setNotice('No dialable phone numbers found.', true);
-              render();
-              return;
-            }
-            state.activeView = 'chat';
-            state.running = true;
-            state.queue = queue;
-            appendStreamItem({
-              type: 'prep',
-              tag: 'Filters · Auto Call',
-              text: 'Starting Auto Call sequence for ' + queue.length + ' lead(s).',
-            });
-            updateChrome();
-            startActiveLeadOutreach(0);
-            return;
-          }
-          if (res && res.user) state.user = res.user;
-          updateChrome();
-          setNotice(
-            channel.toUpperCase() + ': ' + ((res && res.sent) || 0) + ' sent, ' + ((res && res.skipped) || 0) + ' skipped.',
-            false
-          );
-          render();
-        } catch (err) {
-          state.batchBusy = false;
-          setNotice((err && err.message) || 'Action failed.', true);
-          render();
-        }
+      onRunAction: function (channel, leadIds, groupId) {
+        runBatchChannelAction(channel, leadIds, 'Batches', groupId);
       },
     });
   }
@@ -1031,6 +1044,53 @@
   function renderSleepModeView(stage) {
     var autoMsgOn = Boolean(state.sleepAutoMsg);
     var autoEmailOn = Boolean(state.sleepAutoEmail);
+    var groups = Array.isArray(state.filterGroups) ? state.filterGroups : [];
+    var statusMap = state.sleepBatchStatus || {};
+    var extractProfiling = global.LorraineFiltersTab && global.LorraineFiltersTab.extractProfilingItems;
+    var formatTime = global.LorraineFiltersTab && global.LorraineFiltersTab.formatBatchTime;
+
+    var batchesHtml = groups.length
+      ? '<div class="lor-batch-grid">' +
+          groups.map(function (group) {
+            var gid = String((group && group.id) || '');
+            var leads = Array.isArray(group && group.leads) ? group.leads : [];
+            var leadCount = typeof (group && group.count) === 'number' ? group.count : leads.length;
+            var countText = leadCount + (leadCount === 1 ? ' lead' : ' leads');
+            var timeText = formatTime ? formatTime(group && group.createdAt) : '';
+            var subText = [countText, timeText].filter(Boolean).join(' · ');
+            var items = extractProfiling ? extractProfiling(group) : [];
+            var disabledAttr = state.batchBusy || !leads.length ? ' disabled' : '';
+            var statusNote = statusMap[gid] || '';
+
+            var chipsHtml = items.length
+              ? '<div class="lor-chips">' +
+                  items.map(function (item) {
+                    var text = item.label ? item.label + ': ' + item.value : item.value;
+                    return '<span class="lor-chip">' + esc(text) + '</span>';
+                  }).join('') +
+                '</div>'
+              : '';
+
+            return (
+              '<div class="lor-batch-card" data-sleep-group-id="' + esc(gid) + '">' +
+                '<div class="lor-lead-top">' +
+                  '<div style="min-width:0">' +
+                    '<div class="lor-lead-name">' + esc((group && group.label) || 'Batch') + '</div>' +
+                    '<div class="lor-lead-sub">' + esc(subText) + '</div>' +
+                  '</div>' +
+                  (statusNote ? '<span class="lor-chip is-ok">' + esc(statusNote) + '</span>' : '') +
+                '</div>' +
+                chipsHtml +
+                '<div class="lor-batch-actions">' +
+                  '<button type="button" class="lor-btn lor-btn-sm' + (autoMsgOn ? ' lor-btn-primary' : '') + '" data-sleep-batch-act="sms" data-group-id="' + esc(gid) + '"' + disabledAttr + '>Run Auto Msg</button>' +
+                  '<button type="button" class="lor-btn lor-btn-sm' + (autoEmailOn ? ' lor-btn-primary' : '') + '" data-sleep-batch-act="email" data-group-id="' + esc(gid) + '"' + disabledAttr + '>Run Auto Email</button>' +
+                  '<button type="button" class="lor-btn lor-btn-sm" data-sleep-batch-act="call" data-group-id="' + esc(gid) + '"' + disabledAttr + '>Run Auto Call</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('') +
+        '</div>'
+      : '<div class="lor-list"><div class="lor-lead-row"><div class="lor-muted">No batches yet. Run a profiling filter on Home to organize batches here.</div></div></div>';
 
     stage.innerHTML =
       '<div class="lor-sleep-wrap">' +
@@ -1050,6 +1110,12 @@
             '<span class="lor-sleep-card-state">' + (autoEmailOn ? 'Active' : 'Idle') + '</span>' +
           '</button>' +
         '</div>' +
+        '<div class="lor-sleep-batches">' +
+          '<div class="lor-row-between">' +
+            '<h2 class="lor-sleep-section-title">Batches (' + groups.length + ')</h2>' +
+          '</div>' +
+          batchesHtml +
+        '</div>' +
       '</div>';
 
     var msgBtn = el('sleepAutoMsgCard');
@@ -1067,6 +1133,18 @@
         render();
       });
     }
+
+    stage.querySelectorAll('[data-sleep-batch-act]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var channel = btn.getAttribute('data-sleep-batch-act');
+        var gid = btn.getAttribute('data-group-id');
+        var group = groups.find(function (g) { return String(g && g.id) === String(gid); });
+        var leadIds = group && Array.isArray(group.leads)
+          ? group.leads.map(function (l) { return l && l.id; }).filter(Boolean)
+          : [];
+        runBatchChannelAction(channel, leadIds, 'Sleep Mode', gid);
+      });
+    });
   }
 
   function renderClonesView(stage) {

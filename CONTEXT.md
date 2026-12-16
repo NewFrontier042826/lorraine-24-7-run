@@ -20,6 +20,7 @@
 - Added `kmnnt77@gmail.com` and `gc.creatorofficial@gmail.com` as built-in Gmail admins/owners (`lib/lorraine/gemini-guard.js`, `auth.js`, `trial.js`, `oauth-callback.js`) with automatic admin/trial session issuance, unlimited quota, and free tier switching across Basic/Pro/Enterprise/Millions.
 - Fixed admin workspace entry so `admin-login` (`enterWorkspace`) and `admin-enter` issue a valid user session (`lorraine_sid`) alongside admin/trial cookies, unblocking direct workspace access from Admin Door, Sign-in Admin Access, and Pricing Admin Access.
 - Removed `CRM` from the `pricing.html` page `<title>` (`Pricing — Lorraine`).
+- Renamed `Filters` to `Batches` in `index.html`, `js/orchestrator.js`, and `js/w3-filters-tab.js`, rendered organized profiling batch cards per run, and added batch cards with per-batch automation buttons (`Run Auto Msg`, `Run Auto Email`, `Run Auto Call`) in `Work While You (Sleep Mode)`.
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.
