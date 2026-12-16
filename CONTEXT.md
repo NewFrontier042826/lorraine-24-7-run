@@ -29,6 +29,7 @@
 - Replaced Follow-Up Rules inputs with a giant date/time text display per lead, Ascending/Descending sort toggle, and `Run` button in `For Follow-Up` (`js/orchestrator.js`).
 - Renamed `For Follow-Up` to `Follow-ups` across `index.html`, `js/orchestrator.js`, and `js/pricing-preview.js`.
 - Added `"How to use this?"` button (`#howToUseBtn`) beside `#themeToggleBtn` in `index.html` / `css/app.css`, wired to a 5-step animated sales cycle navigation popup video (`js/howto-video.js`).
+- Grouped `Call`, `SMS`, and `Email` buttons under a `"Follow-up:"` label row below the `"Decide:"` row on Decision Board lead cards (`js/orchestrator.js`).
 - Added per-user special quota override (`SPECIAL_USER_OVERRIDES` / `getUserLimits` in `lib/lorraine/gemini-guard.js` and daily VoIP call cap in `lib/lorraine/call.js`) granting `artistonthejob@gmail.com` 25 daily Gemini calls, 20 daily research runs (200 trial), 6 RPM, and 25 daily VoIP calls.
 
 ## Next tasks

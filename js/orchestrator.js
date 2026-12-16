@@ -1108,24 +1108,31 @@
                       '<div class="lor-lead-sub" style="margin-top:2px"><strong>Tracker:</strong> ' + esc(freqText) + '</div>'
                     : '') +
                 '</div>' +
-                '<div class="lor-action-bar">' +
-                  (isFollowUp
-                    ? '<span class="lor-muted" style="font-size:12px;margin-right:2px">Decide:</span>' +
-                      '<button type="button" class="lor-btn lor-btn-sm" data-decide-lead="cold" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Cold</button>' +
-                      '<button type="button" class="lor-btn lor-btn-sm" data-decide-lead="warm" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Warm</button>' +
-                      '<button type="button" class="lor-btn lor-btn-sm" data-decide-lead="hot" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Hot</button>' +
-                      '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" data-move-appt="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Move to Successful Appointments</button>' +
-                      '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="call" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Call</button>' +
-                      '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="sms" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>SMS</button>' +
-                      '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="email" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Email</button>'
-                    : categoryBadgeHtml(lead) +
+                (isFollowUp
+                  ? '<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">' +
+                      '<div class="lor-action-bar">' +
+                        '<span class="lor-muted" style="font-size:12px;margin-right:2px">Decide:</span>' +
+                        '<button type="button" class="lor-btn lor-btn-sm" data-decide-lead="cold" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Cold</button>' +
+                        '<button type="button" class="lor-btn lor-btn-sm" data-decide-lead="warm" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Warm</button>' +
+                        '<button type="button" class="lor-btn lor-btn-sm" data-decide-lead="hot" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Hot</button>' +
+                        '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" data-move-appt="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Move to Successful Appointments</button>' +
+                      '</div>' +
+                      '<div class="lor-action-bar">' +
+                        '<span class="lor-muted" style="font-size:12px;margin-right:2px">Follow-up:</span>' +
+                        '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="call" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Call</button>' +
+                        '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="sms" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>SMS</button>' +
+                        '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="email" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Email</button>' +
+                      '</div>' +
+                    '</div>'
+                  : '<div class="lor-action-bar">' +
+                      categoryBadgeHtml(lead) +
                       (hasChannelActions
                         ? '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="call" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto Call</button>' +
                           '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="sms" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto SMS</button>' +
                           '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="email" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto Email</button>'
                         : '') +
-                      '<button type="button" class="lor-btn lor-btn-sm" data-remove-lead="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Remove</button>') +
-                '</div>' +
+                      '<button type="button" class="lor-btn lor-btn-sm" data-remove-lead="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Remove</button>' +
+                    '</div>') +
               '</div>' +
               (expanded
                 ? '<div class="lor-lead-detail">' +
