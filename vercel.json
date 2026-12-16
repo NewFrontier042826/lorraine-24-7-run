@@ -20,6 +20,10 @@
     },
     {
       "src": "^/app/?$",
+      "dest": "/pricing.html"
+    },
+    {
+      "src": "^/beta/?$",
       "dest": "/index.html"
     },
     {

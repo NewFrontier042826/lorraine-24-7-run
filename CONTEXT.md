@@ -2,7 +2,8 @@
 
 ## Site map
 - `/` (`pricing.html`): Temporary home URL — Pricing cards with Play Preview popup video reels and "Join for an early access" CTA
-- `/app` (`index.html`): Lorraine 24/7 Run main app (Gemini-style minimalist chat UI, left nav containers, single Run trigger, and Pricing icon link)
+- `/app` (`pricing.html`): Aliased to Pricing so forwarded `/app/` links land on Pricing first
+- `/beta` (`index.html`): Lorraine 24/7 Run main app (Gemini-style minimalist chat UI, left nav containers, single Run trigger, and Pricing icon link)
 - `/landing` (`landing.html`): Landing page
 - `/pricing` (`pricing.html`): Pricing page
 - `/api/lorraine/[action]` (`api/lorraine/[action].js` -> `lib/lorraine/router.js`): Backend API routes + daily cron (`/api/lorraine/cron`)
