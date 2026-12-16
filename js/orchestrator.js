@@ -151,7 +151,7 @@
       chat: 'Lorraine',
       filters: 'Leads',
       the_leads: 'The Leads',
-      for_follow_up: 'For Follow-Up',
+      for_follow_up: 'Follow-ups',
       ice_clients: 'Cold Clients',
       sleep_mode: 'Work While You (Sleep Mode)',
       clones: 'Clones',
@@ -393,7 +393,7 @@
           type: 'step',
           tag: 'BG Audio Script Seeker',
           text: (currentLead.business || currentLead.name || 'Lead') +
-            ' · Temp: ' + (isWarmHot ? 'Warm/Hot -> For Follow-Up' : 'Standard') +
+            ' · Temp: ' + (isWarmHot ? 'Warm/Hot -> Follow-ups' : 'Standard') +
             (officialDate ? ' · IMPORTANT Official Appointment: ' + officialDate : ' · Next meeting: pending'),
         });
       }
@@ -410,7 +410,7 @@
           }
           var parts = [
             (currentLead.business || currentLead.name || 'Lead'),
-            (res.category || 'Warm') + ' -> ' + (res.bucket === 'ice' ? 'Cold Clients' : 'For Follow-Up'),
+            (res.category || 'Warm') + ' -> ' + (res.bucket === 'ice' ? 'Cold Clients' : 'Follow-ups'),
             res.followupLabel ? 'Follow-up ' + res.followupLabel : '',
             res.appointment ? 'Appointment ' + res.appointment.dateKey + ' ' + res.appointment.timeLabel : '',
           ].filter(Boolean);
@@ -726,7 +726,7 @@
             '<div class="lor-step-head">' +
               '<span class="lor-step-tag">Batch Call · ' + leadCount + ' Leads</span>' +
             '</div>' +
-            '<div class="lor-muted" style="margin-bottom:10px">Select call mode. Auto Call runs background transcription (Transcribe Usapan) and parallel Audio Script Seeker (next meeting, official appointment date, warm/hot client -> For Follow-Up).</div>' +
+            '<div class="lor-muted" style="margin-bottom:10px">Select call mode. Auto Call runs background transcription (Transcribe Usapan) and parallel Audio Script Seeker (next meeting, official appointment date, warm/hot client -> Follow-ups).</div>' +
             '<div class="lor-action-bar" style="flex-wrap:wrap;gap:8px">' +
               '<button type="button" class="lor-btn lor-btn-sm" id="lorCallModeManual">Manual Call</button>' +
               '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" id="lorCallModeAuto">Auto Call (' + leadCount + ' Client Calls)</button>' +
@@ -1043,11 +1043,12 @@
         })
       : all;
 
-    var hasChannelActions = viewKey === 'for_follow_up' || viewKey === 'ice_clients';
-    var containerApiKey = viewKey === 'for_follow_up' ? 'follow_up' : 'ice';
+    var hasChannelActions = viewKey === 'ice_clients';
+    var isFollowUp = viewKey === 'for_follow_up';
+    var containerApiKey = isFollowUp ? 'follow_up' : 'ice';
     var headingMap = {
       the_leads: 'The Leads (' + all.length + ')',
-      for_follow_up: 'For Follow-Up (' + all.length + ')',
+      for_follow_up: 'Follow-ups (' + all.length + ')',
       ice_clients: 'Cold Clients (' + all.length + ')',
     };
 
@@ -1056,26 +1057,39 @@
           var expanded = state.expandedLeadId === lead.id;
           var meta = [lead.name, lead.phone, lead.email, lead.location].filter(Boolean).join(' · ');
           var script = lead.callScript || {};
+          var recentDate = lead.lastContactAt || lead.appointmentAt || lead.followupLabel || '';
+          var recentTopic = lead.last_topic || '';
+          var recentNotes = lead.importantNotes || lead.transcript || '';
+          var recentParts = [recentDate, recentTopic, recentNotes].filter(Boolean);
+          var recentText = recentParts.length ? recentParts.join(' · ') : 'No conversation yet';
+          var callCount = Number(lead.callCount || 0);
+          var smsCount = Number(lead.smsCount || 0);
+          var emailCount = Number(lead.emailCount || 0);
+          var freqText = callCount + ' calls, ' + smsCount + ' sms, ' + emailCount + ' emails';
           return (
             '<div class="lor-lead-row" data-lead-id="' + esc(lead.id) + '">' +
               '<div class="lor-lead-top">' +
                 '<div style="min-width:0;cursor:pointer" data-toggle-lead="' + esc(lead.id) + '">' +
                   '<div class="lor-lead-name">' + esc(lead.business || lead.name || 'Prospect') + '</div>' +
                   '<div class="lor-lead-sub">' + esc(meta || 'No contact details') + '</div>' +
+                  (isFollowUp
+                    ? '<div class="lor-lead-sub" style="margin-top:6px"><strong>Most Recent Conversation:</strong> ' + esc(recentText) + '</div>' +
+                      '<div class="lor-lead-sub" style="margin-top:2px"><strong>Frequency:</strong> ' + esc(freqText) + '</div>'
+                    : '') +
                 '</div>' +
                 '<div class="lor-action-bar">' +
-                  (viewKey === 'for_follow_up'
-                    ? '<div style="font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:1.15;margin-right:8px">' +
-                        esc(lead.appointmentAt || lead.followupLabel || 'No date & time') +
-                      '</div>'
-                    : '') +
-                  categoryBadgeHtml(lead) +
-                  (hasChannelActions
-                    ? '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="call" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto Call</button>' +
-                      '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="sms" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto SMS</button>' +
-                      '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="email" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto Email</button>'
-                    : '') +
-                  '<button type="button" class="lor-btn lor-btn-sm" data-remove-lead="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Remove</button>' +
+                  (isFollowUp
+                    ? '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" data-move-appt="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Move to Successful Appointments</button>' +
+                      '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="call" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Call</button>' +
+                      '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="sms" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>SMS</button>' +
+                      '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="email" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Email</button>'
+                    : categoryBadgeHtml(lead) +
+                      (hasChannelActions
+                        ? '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="call" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto Call</button>' +
+                          '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="sms" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto SMS</button>' +
+                          '<button type="button" class="lor-btn lor-btn-sm" data-lead-act="email" data-id="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Auto Email</button>'
+                        : '') +
+                      '<button type="button" class="lor-btn lor-btn-sm" data-remove-lead="' + esc(lead.id) + '"' + (state.batchBusy ? ' disabled' : '') + '>Remove</button>') +
                 '</div>' +
               '</div>' +
               (expanded
@@ -1104,31 +1118,36 @@
               '</div>'
             : '') +
         '</div>' +
-        (viewKey === 'for_follow_up'
-          ? '<div class="lor-muted" style="margin:-4px 0 12px">Our goal is to put all of these clients in Booking Appointments Tab. We can do it!</div>' +
-            '<div class="lor-action-bar" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;align-items:center">' +
-              '<button type="button" class="lor-btn lor-btn-sm" id="lorSortFollowupBtn">' +
-                (sortOrder === 'desc' ? 'Descending' : 'Ascending') +
-              '</button>' +
-              '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" id="lorRunFollowupRulesBtn"' + (!all.length || state.batchBusy ? ' disabled' : '') + '>Run</button>' +
-            '</div>'
+        (isFollowUp
+          ? '<div class="lor-muted" style="margin:-4px 0 12px">Our goal is to put all of these clients in Booking Appointments Tab. We can do it!</div>'
           : '') +
         '<div class="lor-list">' + rowsHtml + '</div>' +
       '</div>';
 
-    var fSortEl = el('lorSortFollowupBtn');
-    if (fSortEl) {
-      fSortEl.addEventListener('click', function () {
-        state.followupSortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
+    stage.querySelectorAll('[data-move-appt]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        if (state.batchBusy) return;
+        var leadId = btn.getAttribute('data-move-appt');
+        if (!leadId) return;
+        state.batchBusy = true;
         renderContainerView(stage, viewKey);
+        try {
+          var res = await global.LorraineW0.apiPost('/api/lorraine/pipeline', {
+            action: 'move-to-appointments',
+            leadId: leadId,
+          });
+          state.batchBusy = false;
+          if (res && res.user) state.user = res.user;
+          updateChrome();
+          setNotice('Moved to Successful Appointments.', false);
+          renderContainerView(stage, viewKey);
+        } catch (err) {
+          state.batchBusy = false;
+          setNotice((err && err.message) || 'Failed to move lead.', true);
+          renderContainerView(stage, viewKey);
+        }
       });
-    }
-    var fRunEl = el('lorRunFollowupRulesBtn');
-    if (fRunEl) {
-      fRunEl.addEventListener('click', function () {
-        triggerContainerChannel('call');
-      });
-    }
+    });
 
     stage.querySelectorAll('[data-toggle-lead]').forEach(function (node) {
       node.addEventListener('click', function () {
