@@ -680,6 +680,9 @@
         '<button type="button" id="lorAuthToggle" class="lor-btn" style="margin-top:8px;width:100%;border:none;background:transparent;color:var(--lor-muted,#6b7280)"' + (ui.busy ? ' disabled' : '') + '>' +
           (isSignup ? 'Already have an account? Sign in' : 'Create an account') +
         '</button>' +
+        '<button type="button" id="lorGuestAdminBtn" class="lor-btn" style="margin-top:4px;width:100%;border:none;background:transparent;color:var(--lor-muted,#6b7280);font-size:12px;opacity:0.75"' + (ui.busy ? ' disabled' : '') + '>' +
+          'Admin Access' +
+        '</button>' +
       '</div>';
 
     var form = stage.querySelector('#lorAuthForm');
@@ -764,6 +767,16 @@
           ui.error = err.message || 'Google sign-in failed.';
           renderGuest(stage, ctx);
         }
+      });
+    }
+
+    var guestAdminBtn = stage.querySelector('#lorGuestAdminBtn');
+    if (guestAdminBtn) {
+      guestAdminBtn.addEventListener('click', function () {
+        if (ui.busy) return;
+        ui.error = '';
+        ui.gateView = 'admin-login';
+        renderTrialGate(stage, ctx);
       });
     }
   }
