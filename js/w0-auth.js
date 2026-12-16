@@ -447,15 +447,6 @@
           }).join('')
         : '<p class="lor-muted" style="font-size:12px;">No active codes.</p>';
 
-      var reqsHtml = ui.adminRequests.length
-        ? ui.adminRequests.slice(0, 8).map(function (r) {
-            return '<div style="padding:6px 0;border-bottom:1px solid rgba(0,0,0,0.08);font-size:12px;">' +
-              '<div><strong>' + esc(r.contact) + '</strong></div>' +
-              '<div class="lor-muted">' + esc(r.education) + '</div>' +
-            '</div>';
-          }).join('')
-        : '<p class="lor-muted" style="font-size:12px;">No early access requests yet.</p>';
-
       stage.innerHTML =
         '<div class="lor-center-box" style="max-width:460px;">' +
           '<span class="lor-step-tag">Admin</span>' +
@@ -477,10 +468,6 @@
           '<div style="margin-top:16px;text-align:left;">' +
             '<div style="font-size:12px;font-weight:600;margin-bottom:6px;">Recent Codes</div>' +
             codesHtml +
-          '</div>' +
-          '<div style="margin-top:14px;text-align:left;">' +
-            '<div style="font-size:12px;font-weight:600;margin-bottom:6px;">Early Access Requests</div>' +
-            reqsHtml +
           '</div>' +
           '<button type="button" id="lorAdminEnterWorkspace" class="lor-btn lor-btn-primary" style="margin-top:14px;width:100%;"' + (st.trialBusy ? ' disabled' : '') + '>' + (st.trialBusy ? 'Entering...' : 'Enter Workspace') + '</button>' +
           '<button type="button" id="lorAdminPanelBack" class="lor-btn" style="margin-top:8px;width:100%;">Back</button>' +
