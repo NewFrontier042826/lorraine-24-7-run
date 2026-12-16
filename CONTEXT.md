@@ -21,8 +21,7 @@
 - Fixed admin workspace entry so `admin-login` (`enterWorkspace`) and `admin-enter` issue a valid user session (`lorraine_sid`) alongside admin/trial cookies, unblocking direct workspace access from Admin Door, Sign-in Admin Access, and Pricing Admin Access.
 - Removed `CRM` from the `pricing.html` page `<title>` (`Pricing — Lorraine`).
 - Renamed `Filters` to `Batches` in `index.html`, `js/orchestrator.js`, and `js/w3-filters-tab.js`, rendered organized profiling batch cards per run, and added batch cards with per-batch automation buttons (`Run Auto Msg`, `Run Auto Email`, `Run Auto Call`) in `Work While You (Sleep Mode)`.
-- Updated OAuth default return/fallback routes from `/lorraine/app/` and `flicker-app-store-web.vercel.app` to `/beta/` and `lorraine-24-7-run.vercel.app`, and added `Continue with Google` to the access gate (`js/w0-auth.js`).
+- Updated OAuth default return/fallback routes from `/lorraine/app/` and `flicker-app-store-web.vercel.app` to `/beta/` and `lorraine-24-7-run.vercel.app`, added `Continue with Google` to the access gate (`js/w0-auth.js`), and added `https://lorraine-24-7-run.vercel.app/api/lorraine/oauth-callback` to Google Cloud Console (`Lorraine Web` OAuth client) with verified Google Sign-In flow.
 
 ## Next tasks
-- Add `https://lorraine-24-7-run.vercel.app/api/lorraine/oauth-callback` to **Authorized redirect URIs** in Google Cloud Console (`client_id`: `164496468746-di06972u2kr35jbst1m2qelp3po1sqij.apps.googleusercontent.com`) to clear `Error 400: redirect_uri_mismatch`.
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.
