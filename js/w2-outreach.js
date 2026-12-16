@@ -123,11 +123,6 @@
               esc([lead.name, lead.phone, lead.email, lead.location].filter(Boolean).join(' · ')) +
             '</div>' +
           '</div>' +
-          '<div class="lor-chips">' +
-            statusChip('Auto Call', results.call) +
-            statusChip('Auto Email', results.email) +
-            statusChip('Auto SMS', results.sms) +
-          '</div>' +
         '</div>' +
 
         '<div class="lor-script-box">' +
@@ -153,18 +148,6 @@
         '</div>' +
 
         slotPanelHtml +
-
-        '<div class="lor-action-bar">' +
-          (telHref ? '<a href="' + esc(telHref) + '" class="lor-btn">Dial Phone</a>' : '') +
-          (smsHref ? '<a href="' + esc(smsHref) + '" class="lor-btn">Native SMS</a>' : '') +
-          (ent.voip ? '<button type="button" id="lorVoipDialBtn" class="lor-btn"' + (voipBusy ? ' disabled' : '') + '>' + (voipBusy ? 'Dialing...' : 'In-App Call') + '</button>' : '') +
-          (ent.calAi ? '<button type="button" id="lorCalSlotsBtn" class="lor-btn">Calendar Slot</button>' : '') +
-          (ent.zoom ? '<button type="button" id="lorZoomSlotsBtn" class="lor-btn">Book Video Call</button>' : '') +
-          '<button type="button" id="lorNextLeadBtn" class="lor-btn lor-btn-primary">' +
-            (idx + 1 < total ? 'Next Lead (Run Post-Call)' : 'Finish &amp; Categorize') +
-          '</button>' +
-          '<button type="button" id="lorEndQueueBtn" class="lor-btn">End Call</button>' +
-        '</div>' +
       '</div>'
     );
   }
