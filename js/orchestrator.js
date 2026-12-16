@@ -844,18 +844,7 @@
 
   function renderContainerView(stage, viewKey) {
     var all = filterBucketLeads(viewKey);
-    var q = state.searchQuery.trim().toLowerCase();
-    var list = q
-      ? all.filter(function (l) {
-          return (
-            String(l.business || '').toLowerCase().indexOf(q) !== -1 ||
-            String(l.name || '').toLowerCase().indexOf(q) !== -1 ||
-            String(l.phone || '').toLowerCase().indexOf(q) !== -1 ||
-            String(l.email || '').toLowerCase().indexOf(q) !== -1 ||
-            String(l.location || '').toLowerCase().indexOf(q) !== -1
-          );
-        })
-      : all;
+    var list = all;
 
     var hasChannelActions = viewKey === 'for_follow_up' || viewKey === 'ice_clients';
     var containerApiKey = viewKey === 'for_follow_up' ? 'follow_up' : 'ice';
@@ -913,20 +902,42 @@
               '</div>'
             : '') +
         '</div>' +
-        '<input id="lorSearchInput" class="lor-input" type="text" placeholder="Filter by business, contact, phone, email, or city..." value="' + esc(state.searchQuery) + '" />' +
+        (viewKey === 'for_follow_up'
+          ? '<div class="lor-action-bar" style="margin-bottom:12px;flex-wrap:wrap;gap:8px;align-items:center">' +
+              '<span class="lor-muted" style="font-size:13px;font-weight:500">Follow-Up Rules</span>' +
+              '<input id="lorFollowupDate" class="lor-input" type="date" style="width:auto;min-width:140px" value="' + esc(state.followupRuleDate || '') + '" />' +
+              '<input id="lorFollowupTime" class="lor-input" type="time" style="width:auto;min-width:110px" value="' + esc(state.followupRuleTime || '') + '" />' +
+              '<button type="button" class="lor-btn lor-btn-primary lor-btn-sm" id="lorRunFollowupRulesBtn"' + (!all.length || state.batchBusy ? ' disabled' : '') + '>Run</button>' +
+            '</div>'
+          : '') +
         '<div class="lor-list">' + rowsHtml + '</div>' +
       '</div>';
 
-    var searchEl = el('lorSearchInput');
-    if (searchEl) {
-      searchEl.addEventListener('input', function (e) {
-        state.searchQuery = e.target.value || '';
-        renderContainerView(stage, viewKey);
-        var nextSearch = el('lorSearchInput');
-        if (nextSearch) {
-          nextSearch.focus();
-          nextSearch.setSelectionRange(state.searchQuery.length, state.searchQuery.length);
+    var fDateEl = el('lorFollowupDate');
+    if (fDateEl) {
+      fDateEl.addEventListener('change', function (e) {
+        state.followupRuleDate = e.target.value || '';
+      });
+    }
+    var fTimeEl = el('lorFollowupTime');
+    if (fTimeEl) {
+      fTimeEl.addEventListener('change', function (e) {
+        state.followupRuleTime = e.target.value || '';
+      });
+    }
+    var fRunEl = el('lorRunFollowupRulesBtn');
+    if (fRunEl) {
+      fRunEl.addEventListener('click', function () {
+        var d = state.followupRuleDate || (el('lorFollowupDate') && el('lorFollowupDate').value) || '';
+        var t = state.followupRuleTime || (el('lorFollowupTime') && el('lorFollowupTime').value) || '';
+        if (!d || !t) {
+          setNotice('Please set both date and time.', true);
+          return;
         }
+        state.followupRuleDate = d;
+        state.followupRuleTime = t;
+        setNotice('Follow-up rules set for ' + d + ' ' + t + '.', false);
+        triggerContainerChannel('call');
       });
     }
 
