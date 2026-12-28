@@ -123,13 +123,9 @@ body {
 }
 
 .lor-brand-btn {
-  appearance: none;
-  background: none;
-  border: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  cursor: pointer;
   color: var(--ink);
 }
 
@@ -234,20 +230,19 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .lor-tier-pill {
-  appearance: none;
-  padding: 4px 10px;
+  padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid var(--accent-line);
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .lor-account-btn {
@@ -264,6 +259,7 @@ body {
   padding: 4px 6px;
   border-radius: 6px;
   min-width: 0;
+  text-decoration: none;
 }
 
 .lor-account-btn:hover {
@@ -309,6 +305,26 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.lor-gate-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.lor-gate-home:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .lor-view-title {

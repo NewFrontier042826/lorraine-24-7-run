@@ -938,9 +938,15 @@
       if (playing && inView) {
         currentTime += dt;
         if (currentTime >= totalDuration) {
-          currentTime = 0;
-          lastSceneIdx = -1;
-          cueState = { sceneIdx: -1, tap: false, mid: false, end: false };
+          if (opts.loop === true) {
+            currentTime = 0;
+            lastSceneIdx = -1;
+            cueState = { sceneIdx: -1, tap: false, mid: false, end: false };
+          } else {
+            currentTime = totalDuration;
+            playing = false;
+            syncPlayBtn();
+          }
         }
       }
 
@@ -1097,6 +1103,11 @@
     }
 
     function togglePlay() {
+      if (!playing && currentTime >= totalDuration) {
+        currentTime = 0;
+        lastSceneIdx = -1;
+        cueState = { sceneIdx: -1, tap: false, mid: false, end: false };
+      }
       playing = !playing;
       lastTs = performance.now();
       syncPlayBtn();
@@ -1155,6 +1166,11 @@
       },
       jumpToScene: jumpToScene,
       play: function () {
+        if (currentTime >= totalDuration) {
+          currentTime = 0;
+          lastSceneIdx = -1;
+          cueState = { sceneIdx: -1, tap: false, mid: false, end: false };
+        }
         playing = true;
         lastTs = performance.now();
         syncPlayBtn();

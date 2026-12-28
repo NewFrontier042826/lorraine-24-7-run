@@ -5,7 +5,7 @@
 
   var ui = {
     mode: 'login',
-    gateView: 'early-access',
+    gateView: 'code',
     email: '',
     password: '',
     name: '',
@@ -15,6 +15,7 @@
     earlySuccess: '',
     earlyRequestId: '',
     earlyCode: '',
+    prefillCode: '',
     earlyPollTimer: null,
     adminCodes: [],
     adminRequests: [],
@@ -125,7 +126,10 @@
               '<input id="lorEaInviteCode" class="lor-input" type="text" readonly placeholder="Waiting for bot to return your personal invite code..." value="' + esc(ui.earlyCode || '') + '" style="flex:1;margin:0;" />' +
               '<button type="button" id="lorEaCopyBtn" class="lor-btn" ' + (ui.earlyCode ? '' : 'disabled') + '>Copy</button>' +
             '</div>' +
-            '<button type="button" id="lorEaBack" class="lor-btn" style="width:100%;">Back</button>'
+            (ui.earlyCode
+              ? '<button type="button" id="lorEaUnlockNow" class="lor-btn lor-btn-primary" style="width:100%;margin-bottom:8px;" ' + (st.trialBusy ? 'disabled' : '') + '>' + (st.trialBusy ? 'Unlocking...' : 'Unlock Workspace Now') + '</button>'
+              : '') +
+            '<button type="button" id="lorEaBack" class="lor-btn" style="width:100%;" ' + (st.trialBusy ? 'disabled' : '') + '>Back</button>'
           ) : (
             '<form id="lorEarlyAccessForm" class="lor-stack" novalidate>' +
               '<input id="lorEaNickname" class="lor-input" type="text" placeholder="Nickname" value="' + esc(ui.nickname) + '" ' + (st.trialBusy ? 'disabled' : '') + ' />' +
@@ -143,12 +147,56 @@
           )) +
         '</div>';
 
+      var eaUnlockNow = stage.querySelector('#lorEaUnlockNow');
+      if (eaUnlockNow) eaUnlockNow.addEventListener('click', async function () {
+        if (st.trialBusy || !ui.earlyCode) return;
+        st.trialBusy = true;
+        ui.error = '';
+        renderTrialGate(stage, ctx);
+        try {
+          var resp = await fetch('/api/lorraine/trial', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'redeem', passcode: ui.earlyCode.trim() }),
+          });
+          var data = await resp.json().catch(function () { return {}; });
+          st.trialBusy = false;
+          if (!resp.ok || !data || !data.valid) {
+            st.trialExpired = Boolean(data && data.expired);
+            ui.error = (data && data.error) || 'Invalid or expired access code.';
+            renderTrialGate(stage, ctx);
+            return;
+          }
+          if (ui.earlyPollTimer) {
+            clearInterval(ui.earlyPollTimer);
+            ui.earlyPollTimer = null;
+          }
+          ui.earlySuccess = '';
+          ui.earlyRequestId = '';
+          ui.earlyCode = '';
+          ui.prefillCode = '';
+          ui.gateView = 'code';
+          st.trialUnlocked = true;
+          st.forceInviteGate = false;
+          st.trialExpired = false;
+          st.trialRemainingMs = Number(data.remainingMs) || 0;
+          ctx.setNotice('Access unlocked.', false);
+          await ctx.refreshState();
+        } catch (_err) {
+          st.trialBusy = false;
+          ui.error = 'Connection failed.';
+          renderTrialGate(stage, ctx);
+        }
+      });
+
       var eaBack = stage.querySelector('#lorEaBack');
       if (eaBack) eaBack.addEventListener('click', function () {
         if (ui.earlyPollTimer) {
           clearInterval(ui.earlyPollTimer);
           ui.earlyPollTimer = null;
         }
+        if (ui.earlyCode) ui.prefillCode = ui.earlyCode;
         ui.error = '';
         ui.earlySuccess = '';
         ui.earlyRequestId = '';
@@ -240,7 +288,7 @@
                     clearInterval(ui.earlyPollTimer);
                     ui.earlyPollTimer = null;
                     ui.earlyCode = String(pollData.code);
-                    ui.earlySuccess = 'Approved! Your personal invite code is ready. Copy it and click Back to unlock.';
+                    ui.earlySuccess = 'Approved! Your personal invite code is ready. Click Unlock Workspace Now to enter.';
                     renderTrialGate(stage, ctx);
                   } else if (pollData && pollData.status === 'declined') {
                     clearInterval(ui.earlyPollTimer);
@@ -446,6 +494,7 @@
       return;
     }
 
+    var slotsLeft = Math.max(0, 10 - (Number(st.earlyAccessApproved) || 0));
     stage.innerHTML =
       '<div class="lor-center-box">' +
         '<span class="lor-step-tag">Beta Access</span>' +
@@ -453,7 +502,7 @@
         '<p class="lor-muted">Unlock Lorraine workspace with your personal expiring code.</p>' +
         (ui.error ? '<div class="lor-err">' + esc(ui.error) + '</div>' : '') +
         '<form id="lorTrialForm" class="lor-stack" novalidate>' +
-          passFieldHtml('<input id="lorTrialInput" class="lor-input" type="password" placeholder="Access code (LOR-...)" autocomplete="off" spellcheck="false" ' + (st.trialBusy ? 'disabled' : '') + ' required />', st.trialBusy) +
+          passFieldHtml('<input id="lorTrialInput" class="lor-input" type="password" placeholder="Access code (LOR-...)" value="' + esc(ui.prefillCode || '') + '" autocomplete="off" spellcheck="false" ' + (st.trialBusy ? 'disabled' : '') + ' required />', st.trialBusy) +
           '<button type="submit" class="lor-btn lor-btn-primary" ' + (st.trialBusy ? 'disabled' : '') + '>' +
             (st.trialBusy ? 'Checking...' : 'Unlock') +
           '</button>' +
@@ -462,7 +511,7 @@
           ? '<button type="button" id="lorTrialGoogleBtn" class="lor-btn" style="margin-top:8px;width:100%;" ' + (st.trialBusy ? 'disabled' : '') + '>Continue with Google</button>'
           : '') +
         '<button type="button" id="lorJoinEarlyBtn" class="lor-btn" style="margin-top:8px;width:100%;" ' + (st.trialBusy ? 'disabled' : '') + '>Join for an early access</button>' +
-        '<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:rgba(109,40,217,0.1);border:1px solid rgba(109,40,217,0.28);color:#5b21b6;font-size:15px;font-weight:700;text-align:center;">' + esc(String(st.earlyAccessJoined || 0)) + '/10 slots left</div>' +
+        '<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:rgba(109,40,217,0.1);border:1px solid rgba(109,40,217,0.28);color:#5b21b6;font-size:15px;font-weight:700;text-align:center;">' + esc(String(slotsLeft)) + '/10 slots left</div>' +
         '<button type="button" id="lorAdminBtn" class="lor-btn" style="margin-top:8px;width:100%;opacity:0.75;font-size:12px;" ' + (st.trialBusy ? 'disabled' : '') + '>Admin Door</button>' +
         '<button type="button" id="lorViewRegisteredBtn" class="lor-btn" style="margin-top:8px;width:100%;opacity:0.75;font-size:12px;" ' + (st.trialBusy ? 'disabled' : '') + '>View registered</button>' +
       '</div>';

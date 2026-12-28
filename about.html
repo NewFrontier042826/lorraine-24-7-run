@@ -10,12 +10,11 @@
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="/">
+      <span class="brand">
         <span class="brand-dot" aria-hidden="true"></span>
         <span class="brand-name">Lorraine</span>
-      </a>
+      </span>
       <nav class="nav-links" aria-label="Primary">
-        <a class="nav-link is-active" href="/about">About</a>
         <a class="nav-link" href="/pricing">Pricing</a>
         <a class="nav-cta" href="/">Open Beta</a>
       </nav>
@@ -74,7 +73,7 @@
       var inlinePlayer = null;
 
       if (previewHost && window.LorrainePreview && window.LorrainePreview.mountInline) {
-        inlinePlayer = window.LorrainePreview.mountInline(previewHost, 't1_basic', { loop: true });
+        inlinePlayer = window.LorrainePreview.mountInline(previewHost, 't1_basic', { loop: false });
         tierTabs.forEach(function (tab) {
           tab.addEventListener('click', function () {
             var tierId = tab.getAttribute('data-inline-tier') || 't1_basic';

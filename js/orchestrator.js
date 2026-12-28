@@ -144,6 +144,7 @@
     var sidebar = el('leftNav');
     var composer = el('composerWrap');
     var openBtn = el('openSidebarBtn');
+    var gateHome = el('gateHomeLink');
     var viewTitle = el('viewTitle');
     var liveBadge = el('liveRunBadge');
     var stopBtn = el('stopRunBtn');
@@ -156,35 +157,34 @@
 
     if (sidebar) sidebar.classList.toggle('hidden', !ready);
     if (openBtn) openBtn.classList.toggle('hidden', !ready);
+    if (gateHome) gateHome.classList.toggle('hidden', ready);
     if (composer) composer.classList.toggle('hidden', !ready || state.activeView !== 'chat' || state.baking);
 
     var titles = {
       chat: 'Lorraine',
       filters: 'Leads',
-      the_leads: 'The Leads',
       for_follow_up: 'Decision Board',
       successful_appointments: 'Successful Appointments',
       hot_clients: 'Hot Clients',
       warm_clients: 'Warm Clients',
       ice_clients: 'Cold Clients',
       sleep_mode: 'Work While You (Sleep Mode)',
+      materials: 'Presentation Materials',
       clones: 'Clones',
       account: 'Account',
     };
-    if (viewTitle) viewTitle.textContent = titles[state.activeView] || 'Lorraine';
+    if (viewTitle) viewTitle.textContent = ready ? (titles[state.activeView] || 'Lorraine') : 'Lorraine';
 
     if (liveBadge) liveBadge.classList.toggle('hidden', !state.running);
     if (stopBtn) stopBtn.classList.toggle('hidden', !state.running);
 
     if (ready) {
-      var leadsCount = filterBucketLeads('the_leads').length;
       var followCount = filterBucketLeads('for_follow_up').length;
       var apptCount = filterBucketLeads('successful_appointments').length;
       var hotCount = filterBucketLeads('hot_clients').length;
       var warmCount = filterBucketLeads('warm_clients').length;
       var iceCount = filterBucketLeads('ice_clients').length;
       if (el('countFilters')) el('countFilters').textContent = String((state.filterGroups || []).length);
-      if (el('countLeads')) el('countLeads').textContent = String(leadsCount);
       if (el('countFollowUp')) el('countFollowUp').textContent = String(followCount);
       if (el('countSuccessfulAppointments')) el('countSuccessfulAppointments').textContent = String(apptCount);
       if (el('countHot')) el('countHot').textContent = String(hotCount);
@@ -196,8 +196,11 @@
       });
 
       var tierId = getUserTierId(state.user);
+      var isHigherTier = tierId !== 't1_basic' || state.isAdmin;
       var isMillions = global.LorraineW5 && global.LorraineW5.isMillionsEnabled(state.user);
       if (tierPill) tierPill.textContent = getTierLabel(tierId);
+      var materialsLockIcon = el('materialsLockIcon');
+      if (materialsLockIcon) materialsLockIcon.classList.toggle('hidden', Boolean(isHigherTier));
       var clonesLockIcon = el('clonesLockIcon');
       if (clonesLockIcon) clonesLockIcon.classList.toggle('hidden', Boolean(isMillions));
 
@@ -554,7 +557,7 @@
         state.running = false;
         state.pendingRunBatch = {
           leads: state.queue,
-          prompt: cleanPrompt,
+          prompt: (res.group && res.group.prompt) || summary.prompt || extra || '',
           step: 'choose',
         };
         updateChrome();
@@ -1520,47 +1523,9 @@
     });
   }
 
-  function renderAppointmentsView(stage) {
-    var allLeads = (state.user && Array.isArray(state.user.leads)) ? state.user.leads : [];
-    var appts = allLeads.filter(function (l) {
-      return Boolean(l && (l.appointmentAt || l.followupLabel));
-    });
-
-    var rowsHtml = appts.length
-      ? appts.map(function (l) {
-          var meta = [l.name, l.phone, l.email, l.location].filter(Boolean).join(' · ');
-          return (
-            '<div class="lor-lead-row">' +
-              '<div class="lor-lead-top">' +
-                '<div style="min-width:0">' +
-                  '<div class="lor-lead-name">' + esc(l.business || l.name || 'Client') + '</div>' +
-                  '<div class="lor-lead-sub">' + esc(meta || 'No contact details') + '</div>' +
-                '</div>' +
-                '<div class="lor-action-bar">' +
-                  categoryBadgeHtml(l) +
-                '</div>' +
-              '</div>' +
-              '<div class="lor-lead-detail" style="margin-top:8px">' +
-                (l.appointmentAt ? '<div><strong>IMPORTANT · Official Date of Appointment:</strong> ' + esc(l.appointmentAt) + '</div>' : '') +
-                (l.followupLabel ? '<div><strong>Next Meeting Schedule:</strong> ' + esc(l.followupLabel) + '</div>' : '') +
-              '</div>' +
-            '</div>'
-          );
-        }).join('')
-      : '<div class="lor-lead-row"><div class="lor-muted">No official appointments yet. Run Auto Call to detect appointment dates and next meeting schedules.</div></div>';
-
-    stage.innerHTML =
-      '<div class="lor-canvas">' +
-        '<div class="lor-container-head">' +
-          '<h1 class="lor-title">Appointments (' + appts.length + ')</h1>' +
-        '</div>' +
-        '<div class="lor-list">' + rowsHtml + '</div>' +
-      '</div>';
-  }
-
   function renderMaterialsView(stage) {
-    var tier = (state.user && state.user.tier) || 't1_tens';
-    var isHigherTier = tier !== 't1_tens' || state.isAdmin;
+    var tier = getUserTierId(state.user);
+    var isHigherTier = tier !== 't1_basic' || state.isAdmin;
     if (!isHigherTier) {
       stage.innerHTML =
         '<div class="lor-canvas">' +
@@ -1892,11 +1857,6 @@
       return;
     }
 
-    if (state.activeView === 'appointments') {
-      renderAppointmentsView(stage);
-      return;
-    }
-
     if (state.activeView === 'materials') {
       renderMaterialsView(stage);
       return;
@@ -1907,7 +1867,7 @@
       return;
     }
 
-    if (state.activeView === 'the_leads' || state.activeView === 'for_follow_up' || state.activeView === 'successful_appointments' || state.activeView === 'hot_clients' || state.activeView === 'warm_clients' || state.activeView === 'ice_clients') {
+    if (state.activeView === 'for_follow_up' || state.activeView === 'successful_appointments' || state.activeView === 'hot_clients' || state.activeView === 'warm_clients' || state.activeView === 'ice_clients') {
       renderContainerView(stage, state.activeView);
       return;
     }
@@ -1929,11 +1889,16 @@
       state.trialExpired = Boolean(trialData && trialData.expired);
       state.trialRemainingMs = Number(trialData && trialData.remainingMs) || 0;
       state.earlyAccessJoined = Number(trialData && trialData.earlyAccessJoined) || 0;
+      state.earlyAccessApproved = Number(trialData && trialData.earlyAccessApproved) || 0;
       state.dbConfigured = authData.dbConfigured !== false;
       state.oauthConfigured = Boolean(authData.oauthConfigured);
       state.authenticated = Boolean(authData.authenticated && authData.user);
       state.user = authData.user || null;
       state.isAdmin = Boolean((trialData && trialData.isAdmin) || (authData && authData.isAdmin));
+
+      if (state.trialUnlocked && state.authenticated && state.user) {
+        state.forceInviteGate = false;
+      }
 
       if (!state.trialUnlocked && state.requestedAdmin && global.LorraineAuth && typeof global.LorraineAuth.setGateView === 'function') {
         global.LorraineAuth.setGateView('admin-login');
@@ -1991,6 +1956,9 @@
 
       if (inviteParam === '1' || inviteParam === 'true') {
         state.forceInviteGate = true;
+        if (global.LorraineAuth && typeof global.LorraineAuth.setGateView === 'function') {
+          global.LorraineAuth.setGateView('early-access');
+        }
         changed = true;
       }
 

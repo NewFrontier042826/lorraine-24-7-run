@@ -25,10 +25,10 @@
       duration: 4500,
     },
     {
-      step: 'Step 03 · Follow-ups & Cold Clients',
-      title: 'Track Follow-ups; Cold Clients sort automatically.',
-      sub: 'Sort Follow-ups by date/time, tap Run to message active leads, or review Cold Clients.',
-      nav: 'Follow-ups',
+      step: 'Step 03 · Decision Board & Clients',
+      title: 'Decide on leads and sort Cold, Warm, Hot clients.',
+      sub: 'Categorize leads on the Decision Board, trigger Call / SMS / Email, or move ready deals forward.',
+      nav: 'Decision Board',
       kind: 'followups',
       duration: 4500,
     },
@@ -41,10 +41,10 @@
       duration: 4500,
     },
     {
-      step: 'Step 05 · Appointments & Close',
+      step: 'Step 05 · Successful Appointments & Close',
       title: 'Show up for Appointments & close with Materials.',
       sub: 'A quiet Today Video Call bar alerts you on call day; use Presentation Materials to close.',
-      nav: 'Appointments',
+      nav: 'Successful Appointments',
       kind: 'appointments',
       duration: 4500,
     },
@@ -53,10 +53,10 @@
   var NAV_ITEMS = [
     { id: 'New Run', label: '+ New Run' },
     { id: 'Leads', label: 'Leads' },
-    { id: 'Follow-ups', label: 'Follow-ups' },
+    { id: 'Decision Board', label: 'Decision Board' },
+    { id: 'Successful Appointments', label: 'Successful Appointments' },
     { id: 'Cold Clients', label: 'Cold Clients' },
     { id: 'Sleep Mode', label: 'Sleep Mode' },
-    { id: 'Appointments', label: 'Appointments' },
     { id: 'Materials', label: 'Materials' },
   ];
 

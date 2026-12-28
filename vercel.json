@@ -7,15 +7,29 @@
   ],
   "routes": [
     {
-      "src": "^/(?:beta/?)?$",
+      "src": "^/$",
       "dest": "/index.html"
+    },
+    {
+      "src": "^/(?:beta|app)/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/"
+      }
     },
     {
       "src": "^/about/?$",
       "dest": "/about.html"
     },
     {
-      "src": "^/(?:pricing|app|landing)/?$",
+      "src": "^/landing/?$",
+      "status": 308,
+      "headers": {
+        "Location": "/about"
+      }
+    },
+    {
+      "src": "^/pricing/?$",
       "dest": "/pricing.html"
     },
     {
