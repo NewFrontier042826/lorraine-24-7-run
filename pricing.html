@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lorraine — 24/7 Insurance Agent Assistant</title>
-  <meta name="description" content="Lorraine automates lead discovery, call scripts, 5-day follow-ups, SMS/email outreach, and calendar-synced video booking." />
+  <title>Pricing — Lorraine</title>
+  <meta name="description" content="Lorraine SaaS pricing tiers: Tens, Hundreds, Thousands, and Millions with Admin Access." />
   <link rel="stylesheet" href="/css/site.css" />
 </head>
 <body>
@@ -15,43 +15,17 @@
         <span class="brand-name">Lorraine</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a class="nav-link" href="#live-preview">Live Preview</a>
-        <a class="nav-link" href="#pricing">Pricing</a>
+        <a class="nav-link" href="/about">About</a>
+        <a class="nav-link is-active" href="/pricing">Pricing</a>
         <a class="nav-cta" href="/">Open Beta</a>
       </nav>
     </div>
   </header>
 
   <main class="container">
-    <!-- 1. Hero -->
-    <section class="hero-first" aria-labelledby="heroHeadline">
-      <h1 id="heroHeadline">Lorraine, your 24/7 Insurance Agent Assistant.</h1>
-      <p class="hero-sub">Automated lead discovery, call scripts, 5-day follow-ups, and calendar-synced video booking in one workspace.</p>
-      <div class="hero-actions">
-        <a class="btn-primary" href="/?tier=t1_basic&invite=1">Join for an early access</a>
-        <span class="beta-slots-pill" id="betaSlotsLeft">Beta · 7-day trial · 10/10 slots left</span>
-      </div>
-    </section>
-
-    <!-- 2. Live Preview -->
-    <section class="section live-preview-section" id="live-preview" aria-labelledby="livePreviewTitle">
-      <div class="preview-head">
-        <h2 id="livePreviewTitle">Live Preview</h2>
-        <div class="preview-tier-tabs" role="tablist" aria-label="Preview tier">
-          <button type="button" class="preview-tier-btn is-active" data-inline-tier="t1_basic" role="tab" aria-selected="true">Tens</button>
-          <button type="button" class="preview-tier-btn" data-inline-tier="t2_pro" role="tab" aria-selected="false">Hundreds</button>
-          <button type="button" class="preview-tier-btn" data-inline-tier="t3_enterprise" role="tab" aria-selected="false">Thousands</button>
-          <button type="button" class="preview-tier-btn" data-inline-tier="t4_millions" role="tab" aria-selected="false">Millions</button>
-        </div>
-      </div>
-
-      <div class="lor-pv-inline-frame" id="inlineLivePreview" aria-label="Interactive live preview player"></div>
-    </section>
-
-    <!-- 3. Pricing -->
-    <section class="section pricing-section" id="pricing" aria-labelledby="pricingTitle">
+    <section class="pricing-section" id="pricing" aria-labelledby="pricingTitle">
       <div class="page-head">
-        <h2 id="pricingTitle">Pricing</h2>
+        <h1 id="pricingTitle">Pricing</h1>
       </div>
 
       <div class="mode-switch-wrap" role="region" aria-label="Billing Mode">
@@ -66,7 +40,7 @@
         <article class="price-card is-active">
           <div class="card-head">
             <div class="card-top">
-              <span class="badge badge-beta">Beta</span>
+              <span class="badge badge-beta" id="betaSlotsLeft">Beta · 7-day trial · 10/10 slots left</span>
             </div>
             <h3 class="tier-name">Tens</h3>
             <div class="tier-price" data-byo="$15/month" data-managed="$29/month">$15/month</div>
@@ -253,25 +227,6 @@
             slotsEl.textContent = 'Beta · 7-day trial · ' + left + '/10 slots left';
           })
           .catch(function () {});
-      }
-
-      var previewHost = document.getElementById('inlineLivePreview');
-      var tierTabs = document.querySelectorAll('[data-inline-tier]');
-      var inlinePlayer = null;
-
-      if (previewHost && window.LorrainePreview && window.LorrainePreview.mountInline) {
-        inlinePlayer = window.LorrainePreview.mountInline(previewHost, 't1_basic', { loop: true });
-        tierTabs.forEach(function (tab) {
-          tab.addEventListener('click', function () {
-            var tierId = tab.getAttribute('data-inline-tier') || 't1_basic';
-            tierTabs.forEach(function (t) {
-              var on = t === tab;
-              t.classList.toggle('is-active', on);
-              t.setAttribute('aria-selected', on ? 'true' : 'false');
-            });
-            if (inlinePlayer) inlinePlayer.setTier(tierId);
-          });
-        });
       }
     })();
   </script>

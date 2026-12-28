@@ -2,7 +2,8 @@
 
 ## Site map
 - `/` (legacy alias `/beta` -> `index.html`): Master URL — Lorraine 24/7 Run main app (former `/beta` page: radial filter wheel, left nav containers, single Run trigger, and `/pricing#pricing` icon link)
-- `/pricing` (aliased at `/app`, `/landing` -> `pricing.html`): Consolidated marketing/pricing page — Hero -> inline Live Preview (`LorrainePreview.mountInline`) -> Pricing tiers below
+- `/about` (`about.html`): About page — Hero (headline, concise value prop, Early Access CTA + live Beta slots pill) -> inline Live Preview (`LorrainePreview.mountInline`)
+- `/pricing` (aliased at `/app`, `/landing` -> `pricing.html`): Pricing tiers page (`Tens`, `Hundreds`, `Thousands`, `Millions`) with Own SIM / Managed Cloud toggle and live Beta slots badge
 - `/api/lorraine/[action]` (`api/lorraine/[action].js` -> `lib/lorraine/router.js`): Backend API routes + daily cron (`/api/lorraine/cron`)
 
 ## URLs
@@ -31,6 +32,7 @@
 - Restructured `pricing.html` (`/` and `/pricing`) into a Hero-first -> Live Preview -> Pricing below layout, adding `LorrainePreview.mountInline` in `js/pricing-preview.js`.
 - Removed and merged redundant text displays and redirections: deleted stale `landing.html`, consolidated `/`, `/pricing`, `/app`, and `/landing` routes in `vercel.json`, updated `index.html` Pricing link to `/#pricing`, removed duplicate hero eyebrow/`Watch Live Demo`/beta note/slots pill, removed duplicate step pills/bottom scrubber/fullscreen preview modal and card `Play Preview` buttons, removed duplicate tier badges/redundant feature bullets, and removed duplicate footer nav links.
 - Promoted the main app (`index.html`, former `/beta`) to own the master root URL `/` in `vercel.json` (keeping `/beta` aliased to `index.html` and `/pricing`, `/app`, `/landing` serving `pricing.html`), updated `index.html` Pricing link to `/pricing#pricing`, and updated OAuth defaults and `pricing.html`/`js/pricing-preview.js` CTAs from `/beta/` to `/`.
+- Moved Hero and inline Live Preview to `/about` (`about.html`, routed in `vercel.json`) with `About` / `Pricing` header nav links across both pages, keeping `/pricing` (`pricing.html`) focused on pricing tiers.
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.
