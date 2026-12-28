@@ -1,11 +1,8 @@
 # CONTEXT
 
 ## Site map
-- `/` (`pricing.html`): Home page — Hero-first (headline, value prop, Demo/Early Access CTAs, Beta note) -> inline Live Preview (`LorrainePreview.mountInline`) -> Pricing tiers below
-- `/app` (`pricing.html`): Aliased to Pricing so forwarded `/app/` links land on Pricing first
-- `/beta` (`index.html`): Lorraine 24/7 Run main app (Gemini-style minimalist chat UI, left nav containers, single Run trigger, and Pricing icon link)
-- `/landing` (`landing.html`): Landing page
-- `/pricing` (`pricing.html`): Pricing page
+- `/` (aliased at `/pricing`, `/app`, `/landing` -> `pricing.html`): Single consolidated home page — Hero (headline, concise value prop, Early Access CTA + live Beta slots pill) -> inline Live Preview (`LorrainePreview.mountInline`) -> Pricing tiers below
+- `/beta` (`index.html`): Lorraine 24/7 Run main app (Gemini-style minimalist chat UI, left nav containers, single Run trigger, and `/#pricing` icon link)
 - `/api/lorraine/[action]` (`api/lorraine/[action].js` -> `lib/lorraine/router.js`): Backend API routes + daily cron (`/api/lorraine/cron`)
 
 ## URLs
@@ -31,7 +28,8 @@
 - Added `"How to use this?"` button (`#howToUseBtn`) beside `#themeToggleBtn` in `index.html` / `css/app.css`, wired to a 5-step animated sales cycle navigation popup video (`js/howto-video.js`).
 - Grouped `Call`, `SMS`, and `Email` buttons under a `"Follow-up:"` label row below the `"Decide:"` row on Decision Board lead cards (`js/orchestrator.js`).
 - Added per-user special quota override (`SPECIAL_USER_OVERRIDES` / `getUserLimits` in `lib/lorraine/gemini-guard.js` and daily VoIP call cap in `lib/lorraine/call.js`) granting `artistonthejob@gmail.com` 25 daily Gemini calls, 20 daily research runs (200 trial), 6 RPM, and 25 daily VoIP calls.
-- Restructured `pricing.html` (`/` and `/pricing`) into a Hero-first -> Live Preview -> Pricing below layout, adding `LorrainePreview.mountInline` in `js/pricing-preview.js` with interactive tier tabs (`Tens`, `Hundreds`, `Thousands`, `Millions`) and clickable step pills, plus Hero Demo/Early Access CTAs and live Beta slots note.
+- Restructured `pricing.html` (`/` and `/pricing`) into a Hero-first -> Live Preview -> Pricing below layout, adding `LorrainePreview.mountInline` in `js/pricing-preview.js`.
+- Removed and merged redundant text displays and redirections: deleted stale `landing.html`, consolidated `/`, `/pricing`, `/app`, and `/landing` routes in `vercel.json`, updated `index.html` Pricing link to `/#pricing`, removed duplicate hero eyebrow/`Watch Live Demo`/beta note/slots pill, removed duplicate step pills/bottom scrubber/fullscreen preview modal and card `Play Preview` buttons, removed duplicate tier badges/redundant feature bullets, and removed duplicate footer nav links.
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.

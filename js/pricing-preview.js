@@ -25,15 +25,8 @@
   var ICON_SOUND_ON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
   var ICON_SOUND_OFF = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
 
-  var ICON_EXPAND = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
-
   var REELS = {
     t1_basic: {
-      tag: 'Tier 1 · Tens · from $15/mo',
-      ctaTitle: 'Start with clean, structured outreach.',
-      ctaSub: 'Radial filter discovery, ready pitch scripts, and 5-day follow-up tracking in one workspace.',
-      ctaLabel: 'Join for an early access',
-      ctaHref: '/beta/?tier=t1_basic&invite=1',
       scenes: [
         {
           step: 'Step 01 · Navigation',
@@ -70,11 +63,6 @@
       ],
     },
     t2_pro: {
-      tag: 'Tier 2 · Hundreds · from $39/mo',
-      ctaTitle: 'Tap Run and start calling instantly.',
-      ctaSub: 'Hundreds skips the manual list, auto-dials on Run, syncs calendar availability, and alerts before meetings.',
-      ctaLabel: 'Admin Access',
-      ctaHref: '/beta/?tier=t2_pro&admin=1',
       scenes: [
         {
           step: 'Step 01 · Zero Friction',
@@ -111,11 +99,6 @@
       ],
     },
     t3_enterprise: {
-      tag: 'Tier 3 · Thousands · from $99/mo',
-      ctaTitle: 'Book and host video calls with zero collisions.',
-      ctaSub: 'Auto-call qualification, instant Zoom links, and one shared host safely locked across your team.',
-      ctaLabel: 'Admin Access',
-      ctaHref: '/beta/?tier=t3_enterprise&admin=1',
       scenes: [
         {
           step: 'Step 01 · Auto-Call Intent',
@@ -152,11 +135,6 @@
       ],
     },
     t4_millions: {
-      tag: 'Tier 4 · Millions · from $299/mo',
-      ctaTitle: 'Multiply your output with 2x self-clones.',
-      ctaSub: 'Run two autonomous pipelines in parallel with live routing and calm day-of appointment alerts.',
-      ctaLabel: 'Admin Access',
-      ctaHref: '/beta/?tier=t4_millions&admin=1',
       scenes: [
         {
           step: 'Step 01 · Unlocked Navigation',
@@ -866,7 +844,6 @@
 
   function mountPlayer(hostEl, initialTierId, opts) {
     opts = opts || {};
-    var isInline = opts.mode === 'inline';
     var activeTierId = REELS[initialTierId] ? initialTierId : 't1_basic';
     var reel = REELS[activeTierId];
 
@@ -874,59 +851,26 @@
       '<canvas class="lor-pv-canvas"></canvas>' +
       '<div class="lor-pv-top">' +
         '<div class="lor-pv-bars"></div>' +
-        '<div class="lor-pv-head-row">' +
-          '<span class="lor-pv-pill"><span class="lor-pv-pill-dot" aria-hidden="true"></span><span class="lor-pv-pill-text"></span></span>' +
-          (isInline
-            ? '<button type="button" class="lor-pv-close lor-pv-expand" aria-label="Expand preview" title="Fullscreen preview">' + ICON_EXPAND + '</button>'
-            : '<button type="button" class="lor-pv-close" aria-label="Close preview">' + ICON_CLOSE + '</button>') +
-        '</div>' +
-      '</div>' +
-      '<div class="lor-pv-cta">' +
-        '<span class="lor-pv-cta-tag"></span>' +
-        '<div class="lor-pv-cta-title"></div>' +
-        '<div class="lor-pv-cta-sub"></div>' +
-        '<div class="lor-pv-cta-actions">' +
-          '<a class="btn-primary lor-pv-cta-link" href="#"></a>' +
-          '<button type="button" class="btn-ghost lor-pv-replay">Replay</button>' +
-        '</div>' +
       '</div>' +
       '<div class="lor-pv-controls">' +
-        '<div class="lor-pv-scrubber" role="slider" aria-label="Preview timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' +
-          '<div class="lor-pv-track"><div class="lor-pv-fill"></div></div>' +
-        '</div>' +
         '<div class="lor-pv-ctrl-row">' +
           '<div class="lor-pv-ctrl-group">' +
             '<button type="button" class="lor-pv-icon-btn lor-pv-play" aria-label="Pause">' + ICON_PAUSE + '</button>' +
             '<span class="lor-pv-time">0:00 / 0:18</span>' +
           '</div>' +
-          '<button type="button" class="lor-pv-icon-btn lor-pv-mute" aria-label="' + (isInline ? 'Unmute' : 'Mute') + '">' + (isInline ? ICON_SOUND_OFF : ICON_SOUND_ON) + '</button>' +
+          '<button type="button" class="lor-pv-icon-btn lor-pv-mute" aria-label="Unmute">' + ICON_SOUND_OFF + '</button>' +
         '</div>' +
       '</div>';
 
     var canvas = hostEl.querySelector('.lor-pv-canvas');
     var ctx = canvas.getContext('2d');
     var barsWrap = hostEl.querySelector('.lor-pv-bars');
-    var pillText = hostEl.querySelector('.lor-pv-pill-text');
-    var actionBtn = hostEl.querySelector('.lor-pv-close');
-    var ctaEl = hostEl.querySelector('.lor-pv-cta');
-    var ctaTag = hostEl.querySelector('.lor-pv-cta-tag');
-    var ctaTitle = hostEl.querySelector('.lor-pv-cta-title');
-    var ctaSub = hostEl.querySelector('.lor-pv-cta-sub');
-    var ctaLink = hostEl.querySelector('.lor-pv-cta-link');
-    var controlsEl = hostEl.querySelector('.lor-pv-controls');
-    var scrubberEl = hostEl.querySelector('.lor-pv-scrubber');
-    var fillEl = hostEl.querySelector('.lor-pv-fill');
     var playBtn = hostEl.querySelector('.lor-pv-play');
     var muteBtn = hostEl.querySelector('.lor-pv-mute');
-    var replayBtn = hostEl.querySelector('.lor-pv-replay');
     var timeEl = hostEl.querySelector('.lor-pv-time');
 
     var sfx = createSfx();
-    if (isInline) {
-      sfx.setMuted(true);
-    } else {
-      sfx.unlock();
-    }
+    sfx.setMuted(true);
 
     var timeline = [];
     var totalDuration = 1;
@@ -935,9 +879,7 @@
 
     var currentTime = 0;
     var playing = true;
-    var userPaused = false;
     var inView = true;
-    var finished = false;
     var closed = false;
     var lastTs = performance.now();
     var lastSceneIdx = -1;
@@ -948,15 +890,8 @@
       activeTierId = REELS[nextTierId] ? nextTierId : 't1_basic';
       reel = REELS[activeTierId];
 
-      pillText.textContent = reel.tag;
-      ctaTag.textContent = reel.tag;
-      ctaTitle.textContent = reel.ctaTitle;
-      ctaSub.textContent = reel.ctaSub;
-      ctaLink.textContent = reel.ctaLabel;
-      ctaLink.setAttribute('href', reel.ctaHref);
-
-      barsWrap.innerHTML = reel.scenes.map(function (_, i) {
-        return '<button type="button" class="lor-pv-bar-btn" data-pv-scene="' + i + '" aria-label="Jump to step ' + (i + 1) + '"><span class="lor-pv-bar-fill"></span></button>';
+      barsWrap.innerHTML = reel.scenes.map(function (sc, i) {
+        return '<button type="button" class="lor-pv-bar-btn" data-pv-scene="' + i + '" title="' + sc.title + '" aria-label="Jump to step ' + (i + 1) + ': ' + sc.title + '"><span class="lor-pv-bar-fill"></span></button>';
       }).join('');
       barsWrap.style.gridTemplateColumns = 'repeat(' + reel.scenes.length + ', 1fr)';
 
@@ -980,7 +915,6 @@
       currentTime = 0;
       lastSceneIdx = -1;
       cueState = { sceneIdx: -1, tap: false, mid: false, end: false };
-      setFinished(false);
     }
 
     function resize() {
@@ -996,31 +930,17 @@
       playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     }
 
-    function setFinished(done) {
-      finished = Boolean(done);
-      ctaEl.classList.toggle('is-visible', finished);
-      controlsEl.classList.toggle('is-hidden', finished);
-      if (finished && !isInline) sfx.finishChord();
-    }
-
     function renderFrame(ts) {
       if (closed) return;
       var dt = Math.min(80, Math.max(0, ts - lastTs));
       lastTs = ts;
 
-      if (playing && !finished && inView) {
+      if (playing && inView) {
         currentTime += dt;
         if (currentTime >= totalDuration) {
-          if (opts.loop) {
-            currentTime = 0;
-            lastSceneIdx = -1;
-            cueState = { sceneIdx: -1, tap: false, mid: false, end: false };
-          } else {
-            currentTime = totalDuration;
-            playing = false;
-            syncPlayBtn();
-            setFinished(true);
-          }
+          currentTime = 0;
+          lastSceneIdx = -1;
+          cueState = { sceneIdx: -1, tap: false, mid: false, end: false };
         }
       }
 
@@ -1053,7 +973,7 @@
       if (cueState.sceneIdx !== sceneIdx) {
         cueState = { sceneIdx: sceneIdx, tap: false, mid: false, end: false };
       }
-      if (playing && !finished && inView) {
+      if (playing && inView) {
         if (!cueState.tap && progress >= 0.24) {
           cueState.tap = true;
           if (sc.kind === 'autocall' || sc.kind === 'autocall_intent' || sc.kind === 'reminder_pitch') {
@@ -1076,15 +996,12 @@
         }
       }
 
-      // Update top chapter bars & scrubber
+      // Update top chapter bars & timer
       for (var b = 0; b < barFills.length; b++) {
         if (b < sceneIdx) barFills[b].style.width = '100%';
         else if (b > sceneIdx) barFills[b].style.width = '0%';
         else barFills[b].style.width = (progress * 100).toFixed(2) + '%';
       }
-      var pct = Math.max(0, Math.min(100, (currentTime / totalDuration) * 100));
-      fillEl.style.width = pct.toFixed(2) + '%';
-      scrubberEl.setAttribute('aria-valuenow', String(Math.round(pct)));
       timeEl.textContent = formatTime(currentTime) + ' / ' + formatTime(totalDuration);
 
       // Clear background
@@ -1122,15 +1039,15 @@
       ctx.fillStyle = PALETTE.purple;
       ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(sc.step.toUpperCase(), w * 0.5, 62);
+      ctx.fillText(sc.step.toUpperCase(), w * 0.5, 48);
 
       ctx.fillStyle = PALETTE.ink;
       ctx.font = '700 ' + Math.max(16, Math.min(24, Math.round(w * 0.028))) + 'px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-      ctx.fillText(sc.title, w * 0.5, 86);
+      ctx.fillText(sc.title, w * 0.5, 74);
 
       ctx.fillStyle = PALETTE.ink2;
       ctx.font = '400 ' + Math.max(10.5, Math.min(13, Math.round(w * 0.0155))) + 'px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-      ctx.fillText(sc.sub, w * 0.5, 106);
+      ctx.fillText(sc.sub, w * 0.5, 94);
       ctx.restore();
 
       // App mockup frame with kinetic enter/exit + subtle float
@@ -1139,10 +1056,10 @@
       var boxScale = 0.965 + 0.035 * boxEnter;
       var floatY = Math.sin(nowSec * 1.5) * 1.6;
       var boxW = Math.min(w - 40, 640);
-      var boxH = Math.max(195, h - 182);
+      var boxH = Math.max(205, h - 164);
       var box = {
         x: (w - boxW) / 2,
-        y: 122 + (1 - boxEnter) * 12 + floatY,
+        y: 112 + (1 - boxEnter) * 12 + floatY,
         w: boxW,
         h: boxH,
       };
@@ -1180,27 +1097,7 @@
     }
 
     function togglePlay() {
-      if (finished) {
-        currentTime = 0;
-        lastSceneIdx = -1;
-        setFinished(false);
-        playing = true;
-        userPaused = false;
-      } else {
-        playing = !playing;
-        userPaused = !playing;
-      }
-      lastTs = performance.now();
-      syncPlayBtn();
-    }
-
-    function seekToFraction(frac) {
-      var clamped = Math.max(0, Math.min(1, frac));
-      currentTime = clamped * totalDuration;
-      lastSceneIdx = -1;
-      if (finished) setFinished(false);
-      playing = true;
-      userPaused = false;
+      playing = !playing;
       lastTs = performance.now();
       syncPlayBtn();
     }
@@ -1209,9 +1106,7 @@
       if (!timeline[idx]) return;
       currentTime = timeline[idx].start + 10;
       lastSceneIdx = -1;
-      if (finished) setFinished(false);
       playing = true;
-      userPaused = false;
       lastTs = performance.now();
       syncPlayBtn();
     }
@@ -1230,7 +1125,7 @@
     global.addEventListener('resize', resize);
 
     var io = null;
-    if (isInline && typeof IntersectionObserver === 'function') {
+    if (typeof IntersectionObserver === 'function') {
       io = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           inView = entry.isIntersecting;
@@ -1240,33 +1135,13 @@
       io.observe(hostEl);
     }
 
-    if (isInline) {
-      actionBtn.addEventListener('click', function () {
-        if (!userPaused && playing) {
-          playing = false;
-          syncPlayBtn();
-        }
-        launch(activeTierId);
-      });
-    } else if (typeof opts.onClose === 'function') {
-      actionBtn.addEventListener('click', opts.onClose);
-    }
-
     canvas.addEventListener('click', togglePlay);
     playBtn.addEventListener('click', togglePlay);
-    replayBtn.addEventListener('click', function () {
-      seekToFraction(0);
-    });
     muteBtn.addEventListener('click', function () {
       var next = !sfx.isMuted();
       sfx.setMuted(next);
       muteBtn.innerHTML = next ? ICON_SOUND_OFF : ICON_SOUND_ON;
       muteBtn.setAttribute('aria-label', next ? 'Unmute' : 'Mute');
-    });
-
-    scrubberEl.addEventListener('click', function (e) {
-      var rect = scrubberEl.getBoundingClientRect();
-      if (rect.width > 0) seekToFraction((e.clientX - rect.left) / rect.width);
     });
 
     rafId = requestAnimationFrame(renderFrame);
@@ -1275,16 +1150,12 @@
       setTier: function (nextTierId) {
         rebuildReel(nextTierId);
         playing = true;
-        userPaused = false;
         lastTs = performance.now();
         syncPlayBtn();
       },
       jumpToScene: jumpToScene,
       play: function () {
-        if (finished) currentTime = 0;
-        setFinished(false);
         playing = true;
-        userPaused = false;
         lastTs = performance.now();
         syncPlayBtn();
       },
@@ -1294,61 +1165,9 @@
     };
   }
 
-  function launch(tierId) {
-    var reel = REELS[tierId] || REELS.t1_basic;
-    var existing = document.querySelector('.lor-pv-backdrop');
-    if (existing) existing.remove();
-
-    var backdrop = document.createElement('div');
-    backdrop.className = 'lor-pv-backdrop';
-    backdrop.setAttribute('role', 'dialog');
-    backdrop.setAttribute('aria-modal', 'true');
-    backdrop.setAttribute('aria-label', reel.tag + ' Preview');
-    backdrop.innerHTML = '<div class="lor-pv-modal"></div>';
-
-    document.body.appendChild(backdrop);
-    requestAnimationFrame(function () {
-      backdrop.classList.add('is-open');
-    });
-
-    var modal = backdrop.querySelector('.lor-pv-modal');
-    var prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    var player = null;
-
-    function cleanup() {
-      if (player) player.destroy();
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = prevOverflow;
-      backdrop.classList.remove('is-open');
-      setTimeout(function () {
-        if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
-      }, 220);
-    }
-
-    function onKeyDown(e) {
-      if (e.key === 'Escape') cleanup();
-      else if (e.key === ' ' && player) {
-        e.preventDefault();
-        player.togglePlay();
-      }
-    }
-
-    player = mountPlayer(modal, tierId, { mode: 'modal', loop: false, onClose: cleanup });
-    document.addEventListener('keydown', onKeyDown);
-    backdrop.addEventListener('click', function (e) {
-      if (e.target === backdrop) cleanup();
-    });
-  }
-
   function mountInline(containerEl, initialTierId, opts) {
     if (!containerEl) return null;
-    opts = opts || {};
-    return mountPlayer(containerEl, initialTierId || 't1_basic', {
-      mode: 'inline',
-      loop: opts.loop !== false,
-      onSceneChange: opts.onSceneChange,
-    });
+    return mountPlayer(containerEl, initialTierId || 't1_basic', opts || {});
   }
 
   var ICON_EYE_OPEN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -1480,12 +1299,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('[data-preview-tier]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        launch(btn.getAttribute('data-preview-tier'));
-      });
-    });
-
     document.querySelectorAll('[data-admin-tier]').forEach(function (link) {
       link.addEventListener('click', async function (e) {
         e.preventDefault();
@@ -1517,7 +1330,6 @@
   });
 
   global.LorrainePreview = {
-    launch: launch,
     mountInline: mountInline,
     launchAdminModal: launchAdminModal,
     REELS: REELS,
