@@ -1,8 +1,8 @@
 # CONTEXT
 
 ## Site map
-- `/` (aliased at `/pricing`, `/app`, `/landing` -> `pricing.html`): Single consolidated home page — Hero (headline, concise value prop, Early Access CTA + live Beta slots pill) -> inline Live Preview (`LorrainePreview.mountInline`) -> Pricing tiers below
-- `/beta` (`index.html`): Lorraine 24/7 Run main app (Gemini-style minimalist chat UI, left nav containers, single Run trigger, and `/#pricing` icon link)
+- `/` (legacy alias `/beta` -> `index.html`): Master URL — Lorraine 24/7 Run main app (former `/beta` page: radial filter wheel, left nav containers, single Run trigger, and `/pricing#pricing` icon link)
+- `/pricing` (aliased at `/app`, `/landing` -> `pricing.html`): Consolidated marketing/pricing page — Hero -> inline Live Preview (`LorrainePreview.mountInline`) -> Pricing tiers below
 - `/api/lorraine/[action]` (`api/lorraine/[action].js` -> `lib/lorraine/router.js`): Backend API routes + daily cron (`/api/lorraine/cron`)
 
 ## URLs
@@ -30,6 +30,7 @@
 - Added per-user special quota override (`SPECIAL_USER_OVERRIDES` / `getUserLimits` in `lib/lorraine/gemini-guard.js` and daily VoIP call cap in `lib/lorraine/call.js`) granting `artistonthejob@gmail.com` 25 daily Gemini calls, 20 daily research runs (200 trial), 6 RPM, and 25 daily VoIP calls.
 - Restructured `pricing.html` (`/` and `/pricing`) into a Hero-first -> Live Preview -> Pricing below layout, adding `LorrainePreview.mountInline` in `js/pricing-preview.js`.
 - Removed and merged redundant text displays and redirections: deleted stale `landing.html`, consolidated `/`, `/pricing`, `/app`, and `/landing` routes in `vercel.json`, updated `index.html` Pricing link to `/#pricing`, removed duplicate hero eyebrow/`Watch Live Demo`/beta note/slots pill, removed duplicate step pills/bottom scrubber/fullscreen preview modal and card `Play Preview` buttons, removed duplicate tier badges/redundant feature bullets, and removed duplicate footer nav links.
+- Promoted the main app (`index.html`, former `/beta`) to own the master root URL `/` in `vercel.json` (keeping `/beta` aliased to `index.html` and `/pricing`, `/app`, `/landing` serving `pricing.html`), updated `index.html` Pricing link to `/pricing#pricing`, and updated OAuth defaults and `pricing.html`/`js/pricing-preview.js` CTAs from `/beta/` to `/`.
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.

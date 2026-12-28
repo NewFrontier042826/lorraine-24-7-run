@@ -7,12 +7,12 @@
   ],
   "routes": [
     {
-      "src": "^/(?:(?:pricing|app|landing)/?)?$",
-      "dest": "/pricing.html"
+      "src": "^/(?:beta/?)?$",
+      "dest": "/index.html"
     },
     {
-      "src": "^/beta/?$",
-      "dest": "/index.html"
+      "src": "^/(?:pricing|app|landing)/?$",
+      "dest": "/pricing.html"
     },
     {
       "handle": "filesystem"

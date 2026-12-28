@@ -475,7 +475,7 @@
         ui.error = '';
         renderTrialGate(stage, ctx);
         try {
-          var returnTo = (window.location && window.location.pathname) || '/beta/';
+          var returnTo = (window.location && window.location.pathname) || '/';
           var res = await postJson('/api/lorraine/auth', {
             action: 'google-signin',
             returnTo: returnTo,
@@ -666,7 +666,7 @@
         ui.error = '';
         renderGuest(stage, ctx);
         try {
-          var returnTo = (window.location && window.location.pathname) || '/beta/';
+          var returnTo = (window.location && window.location.pathname) || '/';
           var res = await postJson('/api/lorraine/auth', {
             action: 'google-signin',
             returnTo: returnTo,
@@ -886,7 +886,7 @@
         if (ui.busy) return;
         ui.busy = true;
         try {
-          var returnTo = (window.location && window.location.pathname) || '/beta/';
+          var returnTo = (window.location && window.location.pathname) || '/';
           var res = await postJson('/api/lorraine/auth', { action: 'oauth-url', returnTo: returnTo });
           if (res && res.url) {
             window.location.href = res.url;

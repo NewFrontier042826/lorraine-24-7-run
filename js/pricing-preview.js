@@ -1185,7 +1185,7 @@
     if (existing) existing.remove();
 
     var tierName = TIER_NAMES[tierId] || 'Admin';
-    var nextUrl = targetHref || ('/beta/?tier=' + encodeURIComponent(tierId || 't2_pro'));
+    var nextUrl = targetHref || ('/?tier=' + encodeURIComponent(tierId || 't2_pro'));
     var backdrop = document.createElement('div');
     backdrop.className = 'lor-pv-backdrop';
     backdrop.setAttribute('role', 'dialog');
@@ -1303,7 +1303,7 @@
       link.addEventListener('click', async function (e) {
         e.preventDefault();
         var tierId = link.getAttribute('data-admin-tier') || 't2_pro';
-        var dest = '/beta/?tier=' + encodeURIComponent(tierId);
+        var dest = '/?tier=' + encodeURIComponent(tierId);
         try {
           var resp = await fetch('/api/lorraine/trial', {
             method: 'GET',
