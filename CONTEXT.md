@@ -1,7 +1,7 @@
 # CONTEXT
 
 ## Site map
-- `/` (`pricing.html`): Temporary home URL — Pricing cards with Play Preview popup video reels and "Join for an early access" CTA
+- `/` (`pricing.html`): Home page — Hero-first (headline, value prop, Demo/Early Access CTAs, Beta note) -> inline Live Preview (`LorrainePreview.mountInline`) -> Pricing tiers below
 - `/app` (`pricing.html`): Aliased to Pricing so forwarded `/app/` links land on Pricing first
 - `/beta` (`index.html`): Lorraine 24/7 Run main app (Gemini-style minimalist chat UI, left nav containers, single Run trigger, and Pricing icon link)
 - `/landing` (`landing.html`): Landing page
@@ -31,6 +31,7 @@
 - Added `"How to use this?"` button (`#howToUseBtn`) beside `#themeToggleBtn` in `index.html` / `css/app.css`, wired to a 5-step animated sales cycle navigation popup video (`js/howto-video.js`).
 - Grouped `Call`, `SMS`, and `Email` buttons under a `"Follow-up:"` label row below the `"Decide:"` row on Decision Board lead cards (`js/orchestrator.js`).
 - Added per-user special quota override (`SPECIAL_USER_OVERRIDES` / `getUserLimits` in `lib/lorraine/gemini-guard.js` and daily VoIP call cap in `lib/lorraine/call.js`) granting `artistonthejob@gmail.com` 25 daily Gemini calls, 20 daily research runs (200 trial), 6 RPM, and 25 daily VoIP calls.
+- Restructured `pricing.html` (`/` and `/pricing`) into a Hero-first -> Live Preview -> Pricing below layout, adding `LorrainePreview.mountInline` in `js/pricing-preview.js` with interactive tier tabs (`Tens`, `Hundreds`, `Thousands`, `Millions`) and clickable step pills, plus Hero Demo/Early Access CTAs and live Beta slots note.
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.

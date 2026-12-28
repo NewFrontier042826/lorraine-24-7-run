@@ -25,9 +25,11 @@
   var ICON_SOUND_ON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
   var ICON_SOUND_OFF = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
 
+  var ICON_EXPAND = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+
   var REELS = {
     t1_basic: {
-      tag: 'Tier 1 · tens · $29/month',
+      tag: 'Tier 1 · Tens · from $15/mo',
       ctaTitle: 'Start with clean, structured outreach.',
       ctaSub: 'Radial filter discovery, ready pitch scripts, and 5-day follow-up tracking in one workspace.',
       ctaLabel: 'Join for an early access',
@@ -44,7 +46,7 @@
         {
           step: 'Step 02 · Filters Container',
           title: 'Verified leads populate cleanly.',
-          sub: 'tens organizes matches into Filters with phone, email, and city ready.',
+          sub: 'Tens organizes matches into Filters with phone, email, and city ready.',
           nav: 'Filters',
           kind: 'filters',
           duration: 4500,
@@ -68,16 +70,16 @@
       ],
     },
     t2_pro: {
-      tag: 'Tier 2 · hundreds · $79/month',
+      tag: 'Tier 2 · Hundreds · from $39/mo',
       ctaTitle: 'Tap Run and start calling instantly.',
-      ctaSub: 'hundreds skips the manual list, auto-dials on Run, syncs calendar availability, and alerts before meetings.',
+      ctaSub: 'Hundreds skips the manual list, auto-dials on Run, syncs calendar availability, and alerts before meetings.',
       ctaLabel: 'Admin Access',
       ctaHref: '/beta/?tier=t2_pro&admin=1',
       scenes: [
         {
           step: 'Step 01 · Zero Friction',
           title: 'Tap Run. Skip the manual list.',
-          sub: 'hundreds launches outreach immediately instead of stopping at static filters.',
+          sub: 'Hundreds launches outreach immediately instead of stopping at static filters.',
           nav: 'New Run',
           kind: 'radial_pro',
           duration: 4500,
@@ -109,7 +111,7 @@
       ],
     },
     t3_enterprise: {
-      tag: 'Tier 3 · thousands · $249/month',
+      tag: 'Tier 3 · Thousands · from $99/mo',
       ctaTitle: 'Book and host video calls with zero collisions.',
       ctaSub: 'Auto-call qualification, instant Zoom links, and one shared host safely locked across your team.',
       ctaLabel: 'Admin Access',
@@ -150,7 +152,7 @@
       ],
     },
     t4_millions: {
-      tag: 'Tier 4 · millions · $999/month',
+      tag: 'Tier 4 · Millions · from $299/mo',
       ctaTitle: 'Multiply your output with 2x self-clones.',
       ctaSub: 'Run two autonomous pipelines in parallel with live routing and calm day-of appointment alerts.',
       ctaLabel: 'Admin Access',
@@ -862,97 +864,127 @@
     drawFollowupScene(ctx, stage, progress);
   }
 
-  function launch(tierId) {
-    var reel = REELS[tierId] || REELS.t1_basic;
-    var existing = document.querySelector('.lor-pv-backdrop');
-    if (existing) existing.remove();
+  function mountPlayer(hostEl, initialTierId, opts) {
+    opts = opts || {};
+    var isInline = opts.mode === 'inline';
+    var activeTierId = REELS[initialTierId] ? initialTierId : 't1_basic';
+    var reel = REELS[activeTierId];
 
-    var backdrop = document.createElement('div');
-    backdrop.className = 'lor-pv-backdrop';
-    backdrop.setAttribute('role', 'dialog');
-    backdrop.setAttribute('aria-modal', 'true');
-    backdrop.setAttribute('aria-label', reel.tag + ' Preview');
-
-    backdrop.innerHTML =
-      '<div class="lor-pv-modal">' +
-        '<canvas class="lor-pv-canvas"></canvas>' +
-        '<div class="lor-pv-top">' +
-          '<div class="lor-pv-bars">' +
-            reel.scenes.map(function (_, i) {
-              return '<button type="button" class="lor-pv-bar-btn" data-pv-scene="' + i + '" aria-label="Jump to step ' + (i + 1) + '"><span class="lor-pv-bar-fill"></span></button>';
-            }).join('') +
-          '</div>' +
-          '<div class="lor-pv-head-row">' +
-            '<span class="lor-pv-pill"><span class="lor-pv-pill-dot" aria-hidden="true"></span><span>' + reel.tag + '</span></span>' +
-            '<button type="button" class="lor-pv-close" aria-label="Close preview">' + ICON_CLOSE + '</button>' +
-          '</div>' +
+    hostEl.innerHTML =
+      '<canvas class="lor-pv-canvas"></canvas>' +
+      '<div class="lor-pv-top">' +
+        '<div class="lor-pv-bars"></div>' +
+        '<div class="lor-pv-head-row">' +
+          '<span class="lor-pv-pill"><span class="lor-pv-pill-dot" aria-hidden="true"></span><span class="lor-pv-pill-text"></span></span>' +
+          (isInline
+            ? '<button type="button" class="lor-pv-close lor-pv-expand" aria-label="Expand preview" title="Fullscreen preview">' + ICON_EXPAND + '</button>'
+            : '<button type="button" class="lor-pv-close" aria-label="Close preview">' + ICON_CLOSE + '</button>') +
         '</div>' +
-        '<div class="lor-pv-cta">' +
-          '<span class="lor-pv-cta-tag">' + reel.tag + '</span>' +
-          '<div class="lor-pv-cta-title">' + reel.ctaTitle + '</div>' +
-          '<div class="lor-pv-cta-sub">' + reel.ctaSub + '</div>' +
-          '<div class="lor-pv-cta-actions">' +
-            '<a class="btn-primary" href="' + reel.ctaHref + '">' + reel.ctaLabel + '</a>' +
-            '<button type="button" class="btn-ghost lor-pv-replay">Replay</button>' +
-          '</div>' +
+      '</div>' +
+      '<div class="lor-pv-cta">' +
+        '<span class="lor-pv-cta-tag"></span>' +
+        '<div class="lor-pv-cta-title"></div>' +
+        '<div class="lor-pv-cta-sub"></div>' +
+        '<div class="lor-pv-cta-actions">' +
+          '<a class="btn-primary lor-pv-cta-link" href="#"></a>' +
+          '<button type="button" class="btn-ghost lor-pv-replay">Replay</button>' +
         '</div>' +
-        '<div class="lor-pv-controls">' +
-          '<div class="lor-pv-scrubber" role="slider" aria-label="Preview timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' +
-            '<div class="lor-pv-track"><div class="lor-pv-fill"></div></div>' +
+      '</div>' +
+      '<div class="lor-pv-controls">' +
+        '<div class="lor-pv-scrubber" role="slider" aria-label="Preview timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' +
+          '<div class="lor-pv-track"><div class="lor-pv-fill"></div></div>' +
+        '</div>' +
+        '<div class="lor-pv-ctrl-row">' +
+          '<div class="lor-pv-ctrl-group">' +
+            '<button type="button" class="lor-pv-icon-btn lor-pv-play" aria-label="Pause">' + ICON_PAUSE + '</button>' +
+            '<span class="lor-pv-time">0:00 / 0:18</span>' +
           '</div>' +
-          '<div class="lor-pv-ctrl-row">' +
-            '<div class="lor-pv-ctrl-group">' +
-              '<button type="button" class="lor-pv-icon-btn lor-pv-play" aria-label="Pause">' + ICON_PAUSE + '</button>' +
-              '<span class="lor-pv-time">0:00 / 0:18</span>' +
-            '</div>' +
-            '<button type="button" class="lor-pv-icon-btn lor-pv-mute" aria-label="Mute">' + ICON_SOUND_ON + '</button>' +
-          '</div>' +
+          '<button type="button" class="lor-pv-icon-btn lor-pv-mute" aria-label="' + (isInline ? 'Unmute' : 'Mute') + '">' + (isInline ? ICON_SOUND_OFF : ICON_SOUND_ON) + '</button>' +
         '</div>' +
       '</div>';
 
-    document.body.appendChild(backdrop);
-    requestAnimationFrame(function () {
-      backdrop.classList.add('is-open');
-    });
-
-    var modal = backdrop.querySelector('.lor-pv-modal');
-    var canvas = backdrop.querySelector('.lor-pv-canvas');
+    var canvas = hostEl.querySelector('.lor-pv-canvas');
     var ctx = canvas.getContext('2d');
-    var closeBtn = backdrop.querySelector('.lor-pv-close');
-    var ctaEl = backdrop.querySelector('.lor-pv-cta');
-    var controlsEl = backdrop.querySelector('.lor-pv-controls');
-    var scrubberEl = backdrop.querySelector('.lor-pv-scrubber');
-    var fillEl = backdrop.querySelector('.lor-pv-fill');
-    var playBtn = backdrop.querySelector('.lor-pv-play');
-    var muteBtn = backdrop.querySelector('.lor-pv-mute');
-    var replayBtn = backdrop.querySelector('.lor-pv-replay');
-    var timeEl = backdrop.querySelector('.lor-pv-time');
-    var barFills = backdrop.querySelectorAll('.lor-pv-bar-fill');
-    var barBtns = backdrop.querySelectorAll('.lor-pv-bar-btn');
+    var barsWrap = hostEl.querySelector('.lor-pv-bars');
+    var pillText = hostEl.querySelector('.lor-pv-pill-text');
+    var actionBtn = hostEl.querySelector('.lor-pv-close');
+    var ctaEl = hostEl.querySelector('.lor-pv-cta');
+    var ctaTag = hostEl.querySelector('.lor-pv-cta-tag');
+    var ctaTitle = hostEl.querySelector('.lor-pv-cta-title');
+    var ctaSub = hostEl.querySelector('.lor-pv-cta-sub');
+    var ctaLink = hostEl.querySelector('.lor-pv-cta-link');
+    var controlsEl = hostEl.querySelector('.lor-pv-controls');
+    var scrubberEl = hostEl.querySelector('.lor-pv-scrubber');
+    var fillEl = hostEl.querySelector('.lor-pv-fill');
+    var playBtn = hostEl.querySelector('.lor-pv-play');
+    var muteBtn = hostEl.querySelector('.lor-pv-mute');
+    var replayBtn = hostEl.querySelector('.lor-pv-replay');
+    var timeEl = hostEl.querySelector('.lor-pv-time');
 
     var sfx = createSfx();
-    sfx.unlock();
+    if (isInline) {
+      sfx.setMuted(true);
+    } else {
+      sfx.unlock();
+    }
+
     var timeline = [];
-    var cursor = 0;
-    reel.scenes.forEach(function (sc) {
-      var dur = sc.duration || 4500;
-      timeline.push({ start: cursor, end: cursor + dur, duration: dur, scene: sc });
-      cursor += dur;
-    });
-    var totalDuration = Math.max(1, cursor);
+    var totalDuration = 1;
+    var barFills = [];
+    var barBtns = [];
 
     var currentTime = 0;
     var playing = true;
+    var userPaused = false;
+    var inView = true;
     var finished = false;
     var closed = false;
     var lastTs = performance.now();
     var lastSceneIdx = -1;
     var rafId = null;
-    var prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    var cueState = { sceneIdx: -1, tap: false, mid: false, end: false };
+
+    function rebuildReel(nextTierId) {
+      activeTierId = REELS[nextTierId] ? nextTierId : 't1_basic';
+      reel = REELS[activeTierId];
+
+      pillText.textContent = reel.tag;
+      ctaTag.textContent = reel.tag;
+      ctaTitle.textContent = reel.ctaTitle;
+      ctaSub.textContent = reel.ctaSub;
+      ctaLink.textContent = reel.ctaLabel;
+      ctaLink.setAttribute('href', reel.ctaHref);
+
+      barsWrap.innerHTML = reel.scenes.map(function (_, i) {
+        return '<button type="button" class="lor-pv-bar-btn" data-pv-scene="' + i + '" aria-label="Jump to step ' + (i + 1) + '"><span class="lor-pv-bar-fill"></span></button>';
+      }).join('');
+      barsWrap.style.gridTemplateColumns = 'repeat(' + reel.scenes.length + ', 1fr)';
+
+      barFills = barsWrap.querySelectorAll('.lor-pv-bar-fill');
+      barBtns = barsWrap.querySelectorAll('.lor-pv-bar-btn');
+      barBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var idx = Number(btn.getAttribute('data-pv-scene')) || 0;
+          jumpToScene(idx);
+        });
+      });
+
+      timeline = [];
+      var cursor = 0;
+      reel.scenes.forEach(function (sc) {
+        var dur = sc.duration || 4500;
+        timeline.push({ start: cursor, end: cursor + dur, duration: dur, scene: sc });
+        cursor += dur;
+      });
+      totalDuration = Math.max(1, cursor);
+      currentTime = 0;
+      lastSceneIdx = -1;
+      cueState = { sceneIdx: -1, tap: false, mid: false, end: false };
+      setFinished(false);
+    }
 
     function resize() {
-      var rect = modal.getBoundingClientRect();
+      var rect = hostEl.getBoundingClientRect();
       var dpr = Math.min(global.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.floor(rect.width * dpr));
       canvas.height = Math.max(1, Math.floor(rect.height * dpr));
@@ -968,27 +1000,31 @@
       finished = Boolean(done);
       ctaEl.classList.toggle('is-visible', finished);
       controlsEl.classList.toggle('is-hidden', finished);
-      if (finished) sfx.finishChord();
+      if (finished && !isInline) sfx.finishChord();
     }
-
-    var cueState = { sceneIdx: -1, tap: false, mid: false, end: false };
 
     function renderFrame(ts) {
       if (closed) return;
       var dt = Math.min(80, Math.max(0, ts - lastTs));
       lastTs = ts;
 
-      if (playing && !finished) {
+      if (playing && !finished && inView) {
         currentTime += dt;
         if (currentTime >= totalDuration) {
-          currentTime = totalDuration;
-          playing = false;
-          syncPlayBtn();
-          setFinished(true);
+          if (opts.loop) {
+            currentTime = 0;
+            lastSceneIdx = -1;
+            cueState = { sceneIdx: -1, tap: false, mid: false, end: false };
+          } else {
+            currentTime = totalDuration;
+            playing = false;
+            syncPlayBtn();
+            setFinished(true);
+          }
         }
       }
 
-      var rect = modal.getBoundingClientRect();
+      var rect = hostEl.getBoundingClientRect();
       var w = rect.width || 800;
       var h = rect.height || 450;
       var nowSec = ts / 1000;
@@ -1001,9 +1037,12 @@
           break;
         }
       }
-      if (sceneIdx !== lastSceneIdx && playing) {
+      if (sceneIdx !== lastSceneIdx) {
         lastSceneIdx = sceneIdx;
-        sfx.stepChange(sceneIdx);
+        if (playing && inView) sfx.stepChange(sceneIdx);
+        if (typeof opts.onSceneChange === 'function') {
+          opts.onSceneChange(sceneIdx, timeline[sceneIdx].scene, activeTierId);
+        }
       }
 
       var item = timeline[sceneIdx];
@@ -1014,7 +1053,7 @@
       if (cueState.sceneIdx !== sceneIdx) {
         cueState = { sceneIdx: sceneIdx, tap: false, mid: false, end: false };
       }
-      if (playing && !finished) {
+      if (playing && !finished && inView) {
         if (!cueState.tap && progress >= 0.24) {
           cueState.tap = true;
           if (sc.kind === 'autocall' || sc.kind === 'autocall_intent' || sc.kind === 'reminder_pitch') {
@@ -1086,11 +1125,11 @@
       ctx.fillText(sc.step.toUpperCase(), w * 0.5, 62);
 
       ctx.fillStyle = PALETTE.ink;
-      ctx.font = '700 ' + Math.max(17, Math.min(24, Math.round(w * 0.028))) + 'px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.font = '700 ' + Math.max(16, Math.min(24, Math.round(w * 0.028))) + 'px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
       ctx.fillText(sc.title, w * 0.5, 86);
 
       ctx.fillStyle = PALETTE.ink2;
-      ctx.font = '400 ' + Math.max(11, Math.min(13, Math.round(w * 0.0155))) + 'px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.font = '400 ' + Math.max(10.5, Math.min(13, Math.round(w * 0.0155))) + 'px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
       ctx.fillText(sc.sub, w * 0.5, 106);
       ctx.restore();
 
@@ -1099,7 +1138,7 @@
       var boxExit = progress > 0.93 ? Math.max(0, 1 - (progress - 0.93) / 0.07) : 1;
       var boxScale = 0.965 + 0.035 * boxEnter;
       var floatY = Math.sin(nowSec * 1.5) * 1.6;
-      var boxW = Math.min(w - 48, 620);
+      var boxW = Math.min(w - 40, 640);
       var boxH = Math.max(195, h - 182);
       var box = {
         x: (w - boxW) / 2,
@@ -1112,7 +1151,7 @@
       ctx.translate(w * 0.5, box.y + box.h * 0.5);
       ctx.scale(boxScale, boxScale);
       ctx.translate(-w * 0.5, -(box.y + box.h * 0.5));
-      var stage = drawUiShell(ctx, box, sc.nav, tierId === 't4_millions');
+      var stage = drawUiShell(ctx, box, sc.nav, activeTierId === 't4_millions');
 
       if (sc.kind === 'radial' || sc.kind === 'radial_pro') {
         drawRadialScene(ctx, stage, progress, sc.kind === 'radial_pro');
@@ -1140,28 +1179,16 @@
       rafId = requestAnimationFrame(renderFrame);
     }
 
-    function cleanup() {
-      if (closed) return;
-      closed = true;
-      if (rafId) cancelAnimationFrame(rafId);
-      global.removeEventListener('resize', resize);
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = prevOverflow;
-      sfx.dispose();
-      backdrop.classList.remove('is-open');
-      setTimeout(function () {
-        if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
-      }, 220);
-    }
-
     function togglePlay() {
       if (finished) {
         currentTime = 0;
         lastSceneIdx = -1;
         setFinished(false);
         playing = true;
+        userPaused = false;
       } else {
         playing = !playing;
+        userPaused = !playing;
       }
       lastTs = performance.now();
       syncPlayBtn();
@@ -1173,26 +1200,58 @@
       lastSceneIdx = -1;
       if (finished) setFinished(false);
       playing = true;
+      userPaused = false;
       lastTs = performance.now();
       syncPlayBtn();
     }
 
-    function onKeyDown(e) {
-      if (e.key === 'Escape') cleanup();
-      else if (e.key === ' ') {
-        e.preventDefault();
-        togglePlay();
-      }
+    function jumpToScene(idx) {
+      if (!timeline[idx]) return;
+      currentTime = timeline[idx].start + 10;
+      lastSceneIdx = -1;
+      if (finished) setFinished(false);
+      playing = true;
+      userPaused = false;
+      lastTs = performance.now();
+      syncPlayBtn();
     }
 
+    function destroy() {
+      if (closed) return;
+      closed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      global.removeEventListener('resize', resize);
+      if (io) io.disconnect();
+      sfx.dispose();
+    }
+
+    rebuildReel(activeTierId);
     resize();
     global.addEventListener('resize', resize);
-    document.addEventListener('keydown', onKeyDown);
 
-    closeBtn.addEventListener('click', cleanup);
-    backdrop.addEventListener('click', function (e) {
-      if (e.target === backdrop) cleanup();
-    });
+    var io = null;
+    if (isInline && typeof IntersectionObserver === 'function') {
+      io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          inView = entry.isIntersecting;
+          if (inView) lastTs = performance.now();
+        });
+      }, { threshold: 0.15 });
+      io.observe(hostEl);
+    }
+
+    if (isInline) {
+      actionBtn.addEventListener('click', function () {
+        if (!userPaused && playing) {
+          playing = false;
+          syncPlayBtn();
+        }
+        launch(activeTierId);
+      });
+    } else if (typeof opts.onClose === 'function') {
+      actionBtn.addEventListener('click', opts.onClose);
+    }
+
     canvas.addEventListener('click', togglePlay);
     playBtn.addEventListener('click', togglePlay);
     replayBtn.addEventListener('click', function () {
@@ -1210,21 +1269,86 @@
       if (rect.width > 0) seekToFraction((e.clientX - rect.left) / rect.width);
     });
 
-    barBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var idx = Number(btn.getAttribute('data-pv-scene')) || 0;
-        if (timeline[idx]) {
-          currentTime = timeline[idx].start + 10;
-          lastSceneIdx = -1;
-          if (finished) setFinished(false);
-          playing = true;
-          lastTs = performance.now();
-          syncPlayBtn();
-        }
-      });
+    rafId = requestAnimationFrame(renderFrame);
+
+    return {
+      setTier: function (nextTierId) {
+        rebuildReel(nextTierId);
+        playing = true;
+        userPaused = false;
+        lastTs = performance.now();
+        syncPlayBtn();
+      },
+      jumpToScene: jumpToScene,
+      play: function () {
+        if (finished) currentTime = 0;
+        setFinished(false);
+        playing = true;
+        userPaused = false;
+        lastTs = performance.now();
+        syncPlayBtn();
+      },
+      togglePlay: togglePlay,
+      getTier: function () { return activeTierId; },
+      destroy: destroy,
+    };
+  }
+
+  function launch(tierId) {
+    var reel = REELS[tierId] || REELS.t1_basic;
+    var existing = document.querySelector('.lor-pv-backdrop');
+    if (existing) existing.remove();
+
+    var backdrop = document.createElement('div');
+    backdrop.className = 'lor-pv-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', reel.tag + ' Preview');
+    backdrop.innerHTML = '<div class="lor-pv-modal"></div>';
+
+    document.body.appendChild(backdrop);
+    requestAnimationFrame(function () {
+      backdrop.classList.add('is-open');
     });
 
-    rafId = requestAnimationFrame(renderFrame);
+    var modal = backdrop.querySelector('.lor-pv-modal');
+    var prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    var player = null;
+
+    function cleanup() {
+      if (player) player.destroy();
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      backdrop.classList.remove('is-open');
+      setTimeout(function () {
+        if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      }, 220);
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') cleanup();
+      else if (e.key === ' ' && player) {
+        e.preventDefault();
+        player.togglePlay();
+      }
+    }
+
+    player = mountPlayer(modal, tierId, { mode: 'modal', loop: false, onClose: cleanup });
+    document.addEventListener('keydown', onKeyDown);
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop) cleanup();
+    });
+  }
+
+  function mountInline(containerEl, initialTierId, opts) {
+    if (!containerEl) return null;
+    opts = opts || {};
+    return mountPlayer(containerEl, initialTierId || 't1_basic', {
+      mode: 'inline',
+      loop: opts.loop !== false,
+      onSceneChange: opts.onSceneChange,
+    });
   }
 
   var ICON_EYE_OPEN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -1394,6 +1518,8 @@
 
   global.LorrainePreview = {
     launch: launch,
+    mountInline: mountInline,
     launchAdminModal: launchAdminModal,
+    REELS: REELS,
   };
 })(window);

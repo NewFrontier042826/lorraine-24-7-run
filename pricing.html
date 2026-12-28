@@ -3,49 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pricing — Lorraine</title>
-  <meta name="description" content="Lorraine SaaS pricing tiers: tens, hundreds, thousands, and millions with Admin Access." />
+  <title>Lorraine — 24/7 Insurance Agent Assistant</title>
+  <meta name="description" content="Lorraine runs your daily insurance pipeline 24/7: lead sync, 5-day follow-ups, call scripts, SMS/email outreach, calendar-synced video calls, and transparent pricing." />
   <link rel="stylesheet" href="/css/site.css" />
-  <style>
-    .mode-switch-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      margin: 0 auto 28px;
-      text-align: center;
-    }
-    .mode-toggle {
-      display: inline-flex;
-      padding: 4px;
-      border-radius: 999px;
-      background: #f3f4f6;
-      border: 1px solid #e5e7eb;
-      gap: 4px;
-    }
-    .mode-btn {
-      border: 0;
-      background: transparent;
-      color: #4b5563;
-      font: inherit;
-      font-size: 0.875rem;
-      font-weight: 600;
-      padding: 8px 16px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-    .mode-btn.is-active {
-      background: #6d28d9;
-      color: #ffffff;
-    }
-    .mode-note {
-      margin: 0;
-      max-width: 640px;
-      font-size: 0.875rem;
-      color: #6b7280;
-    }
-  </style>
 </head>
 <body>
   <header class="site-header">
@@ -55,258 +15,292 @@
         <span class="brand-name">Lorraine</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a class="nav-link is-active" href="/pricing">Pricing</a>
+        <a class="nav-link" href="#live-preview">Live Preview</a>
+        <a class="nav-link is-active" href="#pricing">Pricing</a>
         <a class="nav-cta" href="/beta/">Open Beta</a>
       </nav>
     </div>
   </header>
 
   <main class="container">
-    <section class="page-head" style="margin-bottom: 32px; padding-bottom: 28px; border-bottom: 1px solid #e5e7eb;">
-      <span class="eyebrow">Lorraine</span>
-      <h1>Lorraine, your 24/7 Insurance Agent Assistant.</h1>
-      <p style="max-width: 680px;">She runs your daily insurance pipeline around the clock: syncs your lead list, tracks notes and 5-day follow-ups, prepares ready-to-read call scripts, queues emails and SMS, syncs your calendar to book video calls, and runs daily lead research.</p>
-    </section>
-
-    <section class="page-head">
-      <span class="eyebrow">Plans</span>
-      <h1>Simple tiers as you scale.</h1>
-      <p>Works worldwide. Use your own local SIM or carrier key to save up to 75%, or pick Managed Cloud for instant setup.</p>
-    </section>
-
-    <div class="mode-switch-wrap" role="region" aria-label="Billing Mode">
-      <div class="mode-toggle" role="tablist" aria-label="Telecom Mode">
-        <button type="button" class="mode-btn is-active" data-mode="byo" role="tab" aria-selected="true">Own SIM / BYO Key (Save 75%)</button>
-        <button type="button" class="mode-btn" data-mode="managed" role="tab" aria-selected="false">Managed Cloud (All-Inclusive)</button>
+    <!-- 1. Hero-First -->
+    <section class="hero-first" aria-labelledby="heroHeadline">
+      <span class="eyebrow">24/7 Insurance Agent Assistant</span>
+      <h1 id="heroHeadline">Lorraine, your 24/7 Insurance Agent Assistant.</h1>
+      <p class="hero-sub">She runs your daily insurance pipeline around the clock: syncs your lead list, tracks notes and 5-day follow-ups, prepares ready-to-read call scripts, queues emails and SMS, syncs your calendar to book video calls, and runs daily lead research.</p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="/beta/?tier=t1_basic&invite=1">Join for an early access</a>
+        <a class="btn-ghost" href="#live-preview" id="heroDemoBtn">Watch Live Demo</a>
       </div>
-      <p class="mode-note" id="modeNote">Connect your local SIM (Android bridge or 1-tap iOS) or bring your own Twilio/Telnyx key for $0 telecom markup.</p>
-    </div>
+      <div class="beta-note" role="note" aria-label="Beta status">
+        <span class="beta-note-tag">Beta</span>
+        <span><strong>Early access open on Tier 1 (Tens)</strong> with a 7-day trial. Higher tiers unlock via Admin Access.</span>
+        <span class="beta-slots-pill" id="heroBetaSlotsLeft">10/10 slots left</span>
+      </div>
+    </section>
 
-    <section class="pricing-grid" aria-label="Pricing Tiers">
-      <article class="price-card">
-        <div class="card-head">
-          <div class="card-top">
-            <span class="badge badge-beta">Beta</span>
+    <!-- 2. Live Preview -->
+    <section class="section live-preview-section" id="live-preview" aria-labelledby="livePreviewTitle">
+      <div class="preview-head">
+        <div class="preview-head-copy">
+          <span class="eyebrow">Live Preview</span>
+          <h2 id="livePreviewTitle">See Lorraine run your pipeline live.</h2>
+          <p>Switch tiers or tap any step to watch lead discovery, auto-dialing, calendar-synced video booking, and 2x self-clones.</p>
+        </div>
+        <div class="preview-tier-tabs" role="tablist" aria-label="Preview tier">
+          <button type="button" class="preview-tier-btn is-active" data-inline-tier="t1_basic" role="tab" aria-selected="true">Tens · Beta</button>
+          <button type="button" class="preview-tier-btn" data-inline-tier="t2_pro" role="tab" aria-selected="false">Hundreds</button>
+          <button type="button" class="preview-tier-btn" data-inline-tier="t3_enterprise" role="tab" aria-selected="false">Thousands</button>
+          <button type="button" class="preview-tier-btn" data-inline-tier="t4_millions" role="tab" aria-selected="false">Millions · 2x</button>
+        </div>
+      </div>
+
+      <div class="lor-pv-inline-frame" id="inlineLivePreview" aria-label="Interactive live preview player"></div>
+      <div class="preview-step-pills" id="previewStepPills" aria-label="Preview walkthrough steps"></div>
+    </section>
+
+    <!-- 3. Pricing Below -->
+    <section class="section pricing-section" id="pricing" aria-labelledby="pricingTitle">
+      <div class="page-head">
+        <span class="eyebrow">Plans</span>
+        <h2 id="pricingTitle">Simple tiers as you scale.</h2>
+        <p>Works worldwide. Use your own local SIM or carrier key to save up to 75%, or pick Managed Cloud for instant setup.</p>
+      </div>
+
+      <div class="mode-switch-wrap" role="region" aria-label="Billing Mode">
+        <div class="mode-toggle" role="tablist" aria-label="Telecom Mode">
+          <button type="button" class="mode-btn is-active" data-mode="byo" role="tab" aria-selected="true">Own SIM / BYO Key (Save 75%)</button>
+          <button type="button" class="mode-btn" data-mode="managed" role="tab" aria-selected="false">Managed Cloud (All-Inclusive)</button>
+        </div>
+        <p class="mode-note" id="modeNote">Connect your local SIM (Android bridge or 1-tap iOS) or bring your own Twilio/Telnyx key for $0 telecom markup.</p>
+      </div>
+
+      <section class="pricing-grid" aria-label="Pricing Tiers">
+        <article class="price-card is-active">
+          <div class="card-head">
+            <div class="card-top">
+              <span class="badge badge-beta">Beta</span>
+            </div>
+            <h3 class="tier-name">Tens</h3>
+            <div class="tier-price" data-byo="$15/month" data-managed="$29/month">$15/month</div>
+            <p class="tier-sub">Existing v1 · 7-day trial</p>
           </div>
-          <h2 class="tier-name">Tens</h2>
-          <div class="tier-price" data-byo="$15/month" data-managed="$29/month">$15/month</div>
-          <p class="tier-sub">Existing v1 · 7-day trial</p>
-        </div>
 
-        <ul class="feat-list">
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Auto-syncs your lead list and updates</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Auto-tracks notes, status, and 5-day follow-ups</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Ready-to-read call scripts and pitches</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Auto-queues emails and next follow-ups</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Native phone dialer (no VoIP charges)</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span data-byo="50 SMS/month via your own SIM (no carrier markup)" data-managed="50 cloud SMS/month (160-char single-segment)">50 SMS/month via your own SIM (no carrier markup)</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>5 daily AI lead research runs</span>
-          </li>
-        </ul>
+          <ul class="feat-list">
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Auto-syncs your lead list and updates</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Auto-tracks notes, status, and 5-day follow-ups</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Ready-to-read call scripts and pitches</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Auto-queues emails and next follow-ups</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Native phone dialer (no VoIP charges)</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-byo="50 SMS/month via your own SIM (no carrier markup)" data-managed="50 cloud SMS/month (160-char single-segment)">50 SMS/month via your own SIM (no carrier markup)</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>5 daily AI lead research runs</span>
+            </li>
+          </ul>
 
-        <div class="card-foot">
-          <a class="btn-primary" href="/beta/?tier=t1_basic&invite=1">Join for an early access</a>
-          <div id="betaSlotsLeft" style="padding:7px 10px;border-radius:8px;background:rgba(109,40,217,0.1);border:1px solid rgba(109,40,217,0.28);color:#5b21b6;font-size:14px;font-weight:700;text-align:center;">10/10 slots left</div>
-          <button type="button" class="btn-preview" data-preview-tier="t1_basic">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>
-            <span>Play Preview</span>
-          </button>
-        </div>
-      </article>
-
-      <article class="price-card">
-        <div class="card-head">
-          <div class="card-top">
-            <span class="badge badge-beta">Admin Access</span>
+          <div class="card-foot">
+            <a class="btn-primary" href="/beta/?tier=t1_basic&invite=1">Join for an early access</a>
+            <div id="betaSlotsLeft" style="padding:7px 10px;border-radius:8px;background:rgba(109,40,217,0.1);border:1px solid rgba(109,40,217,0.28);color:#5b21b6;font-size:14px;font-weight:700;text-align:center;">10/10 slots left</div>
+            <button type="button" class="btn-preview" data-preview-tier="t1_basic">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>
+              <span>Play Preview</span>
+            </button>
           </div>
-          <h2 class="tier-name">Hundreds</h2>
-          <div class="tier-price" data-byo="$39/month" data-managed="$99/month">$39/month</div>
-          <p class="tier-sub">Everything in Tens, plus:</p>
-        </div>
+        </article>
 
-        <ul class="feat-list">
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Auto-syncs your calendar and skips busy times</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Auto-triggers voice and screen reminders before meetings</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Auto-opens your pitch in 1 tap from reminders</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span data-byo="Auto-dial via your local SIM (Android bridge) or BYO Twilio/Telnyx" data-managed="80 global Cloud VoIP call minutes/month">Auto-dial via your local SIM (Android bridge) or BYO Twilio/Telnyx</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span data-byo="Unlimited SMS via your SIM/key &amp; 20 daily AI runs" data-managed="500 cloud SMS/month (160-char) &amp; 20 daily AI runs">Unlimited SMS via your SIM/key &amp; 20 daily AI runs</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span data-byo="Switch to Managed Cloud anytime" data-managed="Add-on packs: +$25 / 50 mins · +$20 / 1,000 SMS">Switch to Managed Cloud anytime</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Priority lead queue &amp; smart retry windows</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Custom follow-up cadences per lead stage</span>
-          </li>
-        </ul>
-
-        <div class="card-foot">
-          <a class="btn-primary" href="/beta/?tier=t2_pro&admin=1" data-admin-tier="t2_pro">Admin Access</a>
-          <button type="button" class="btn-preview" data-preview-tier="t2_pro">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>
-            <span>Play Preview</span>
-          </button>
-        </div>
-      </article>
-
-      <article class="price-card">
-        <div class="card-head">
-          <div class="card-top">
-            <span class="badge badge-beta">Admin Access</span>
+        <article class="price-card">
+          <div class="card-head">
+            <div class="card-top">
+              <span class="badge badge-beta">Admin Access</span>
+            </div>
+            <h3 class="tier-name">Hundreds</h3>
+            <div class="tier-price" data-byo="$39/month" data-managed="$99/month">$39/month</div>
+            <p class="tier-sub">Everything in Tens, plus:</p>
           </div>
-          <h2 class="tier-name">Thousands</h2>
-          <div class="tier-price" data-byo="$99/month" data-managed="$299/month">$99/month</div>
-          <p class="tier-sub">Everything in Hundreds, plus:</p>
-        </div>
 
-        <ul class="feat-list">
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Auto-books video calls and generates meeting links</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Auto-shares one team video host across your team</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Auto-blocks double-booked meeting times</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span data-byo="Team calling via Own SIM bridge or BYO Twilio/Telnyx" data-managed="200 global Cloud VoIP call minutes/month">Team calling via Own SIM bridge or BYO Twilio/Telnyx</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span data-byo="Unlimited SMS via your SIM/key &amp; 50 daily AI runs" data-managed="2,000 cloud SMS/month (160-char) &amp; 50 daily AI runs">Unlimited SMS via your SIM/key &amp; 50 daily AI runs</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>1 shared Zoom Pro host seat included</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Multi-rep lead routing &amp; round-robin assignment</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Team-wide call analytics &amp; conversion tracking</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Shared team playbooks &amp; objection scripts</span>
-          </li>
-        </ul>
+          <ul class="feat-list">
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Auto-syncs your calendar and skips busy times</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Auto-triggers voice and screen reminders before meetings</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Auto-opens your pitch in 1 tap from reminders</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-byo="Auto-dial via your local SIM (Android bridge) or BYO Twilio/Telnyx" data-managed="80 global Cloud VoIP call minutes/month">Auto-dial via your local SIM (Android bridge) or BYO Twilio/Telnyx</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-byo="Unlimited SMS via your SIM/key &amp; 20 daily AI runs" data-managed="500 cloud SMS/month (160-char) &amp; 20 daily AI runs">Unlimited SMS via your SIM/key &amp; 20 daily AI runs</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-byo="Switch to Managed Cloud anytime" data-managed="Add-on packs: +$25 / 50 mins · +$20 / 1,000 SMS">Switch to Managed Cloud anytime</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Priority lead queue &amp; smart retry windows</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Custom follow-up cadences per lead stage</span>
+            </li>
+          </ul>
 
-        <div class="card-foot">
-          <a class="btn-primary" href="/beta/?tier=t3_enterprise&admin=1" data-admin-tier="t3_enterprise">Admin Access</a>
-          <button type="button" class="btn-preview" data-preview-tier="t3_enterprise">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>
-            <span>Play Preview</span>
-          </button>
-        </div>
-      </article>
-
-      <article class="price-card">
-        <div class="card-head">
-          <div class="card-top">
-            <span class="badge badge-beta">2x Clones</span>
+          <div class="card-foot">
+            <a class="btn-primary" href="/beta/?tier=t2_pro&admin=1" data-admin-tier="t2_pro">Admin Access</a>
+            <button type="button" class="btn-preview" data-preview-tier="t2_pro">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>
+              <span>Play Preview</span>
+            </button>
           </div>
-          <h2 class="tier-name">Millions</h2>
-          <div class="tier-price" data-byo="$299/month" data-managed="$1,299/month">$299/month</div>
-          <p class="tier-sub">Everything in Thousands, plus:</p>
-        </div>
+        </article>
 
-        <ul class="feat-list">
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Clone self up to 2x (CLONE_1 &amp; CLONE_2)</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Run Steps 1 to 3 independently in parallel</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Live call transcription and parallel background routing</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Reminder only on the day of your video call appointment</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span data-byo="2x parallel clones via BYO Twilio/Telnyx key (0% markup)" data-managed="600 global Cloud VoIP mins/month (or BYO Twilio/Telnyx key)">2x parallel clones via BYO Twilio/Telnyx key (0% markup)</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span data-byo="Unlimited SMS via your key &amp; 150 daily AI runs" data-managed="10,000 cloud SMS/month (160-char) &amp; 150 daily AI runs">Unlimited SMS via your key &amp; 150 daily AI runs</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Concurrent outreach across Leads, Follow-Up, and Ice Clients</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Automated post-call stage routing &amp; calendar booking</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Dedicated research &amp; outreach throughput</span>
-          </li>
-          <li class="feat-item">
-            <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Priority onboarding &amp; custom workflow tuning</span>
-          </li>
-        </ul>
+        <article class="price-card">
+          <div class="card-head">
+            <div class="card-top">
+              <span class="badge badge-beta">Admin Access</span>
+            </div>
+            <h3 class="tier-name">Thousands</h3>
+            <div class="tier-price" data-byo="$99/month" data-managed="$299/month">$99/month</div>
+            <p class="tier-sub">Everything in Hundreds, plus:</p>
+          </div>
 
-        <div class="card-foot">
-          <a class="btn-primary" href="/beta/?tier=t4_millions&admin=1" data-admin-tier="t4_millions">Admin Access</a>
-          <button type="button" class="btn-preview" data-preview-tier="t4_millions">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>
-            <span>Play Preview</span>
-          </button>
-        </div>
-      </article>
+          <ul class="feat-list">
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Auto-books video calls and generates meeting links</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Auto-shares one team video host across your team</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Auto-blocks double-booked meeting times</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-byo="Team calling via Own SIM bridge or BYO Twilio/Telnyx" data-managed="200 global Cloud VoIP call minutes/month">Team calling via Own SIM bridge or BYO Twilio/Telnyx</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-byo="Unlimited SMS via your SIM/key &amp; 50 daily AI runs" data-managed="2,000 cloud SMS/month (160-char) &amp; 50 daily AI runs">Unlimited SMS via your SIM/key &amp; 50 daily AI runs</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>1 shared Zoom Pro host seat included</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Multi-rep lead routing &amp; round-robin assignment</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Team-wide call analytics &amp; conversion tracking</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Shared team playbooks &amp; objection scripts</span>
+            </li>
+          </ul>
+
+          <div class="card-foot">
+            <a class="btn-primary" href="/beta/?tier=t3_enterprise&admin=1" data-admin-tier="t3_enterprise">Admin Access</a>
+            <button type="button" class="btn-preview" data-preview-tier="t3_enterprise">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>
+              <span>Play Preview</span>
+            </button>
+          </div>
+        </article>
+
+        <article class="price-card">
+          <div class="card-head">
+            <div class="card-top">
+              <span class="badge badge-beta">2x Clones</span>
+            </div>
+            <h3 class="tier-name">Millions</h3>
+            <div class="tier-price" data-byo="$299/month" data-managed="$1,299/month">$299/month</div>
+            <p class="tier-sub">Everything in Thousands, plus:</p>
+          </div>
+
+          <ul class="feat-list">
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Clone self up to 2x (CLONE_1 &amp; CLONE_2)</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Run Steps 1 to 3 independently in parallel</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Live call transcription and parallel background routing</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Reminder only on the day of your video call appointment</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-byo="2x parallel clones via BYO Twilio/Telnyx key (0% markup)" data-managed="600 global Cloud VoIP mins/month (or BYO Twilio/Telnyx key)">2x parallel clones via BYO Twilio/Telnyx key (0% markup)</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-byo="Unlimited SMS via your key &amp; 150 daily AI runs" data-managed="10,000 cloud SMS/month (160-char) &amp; 150 daily AI runs">Unlimited SMS via your key &amp; 150 daily AI runs</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Concurrent outreach across Leads, Follow-Up, and Ice Clients</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Automated post-call stage routing &amp; calendar booking</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Dedicated research &amp; outreach throughput</span>
+            </li>
+            <li class="feat-item">
+              <svg class="feat-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Priority onboarding &amp; custom workflow tuning</span>
+            </li>
+          </ul>
+
+          <div class="card-foot">
+            <a class="btn-primary" href="/beta/?tier=t4_millions&admin=1" data-admin-tier="t4_millions">Admin Access</a>
+            <button type="button" class="btn-preview" data-preview-tier="t4_millions">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>
+              <span>Play Preview</span>
+            </button>
+          </div>
+        </article>
+      </section>
     </section>
   </main>
 
@@ -314,7 +308,8 @@
     <div class="container footer-inner">
       <span>Lorraine SaaS</span>
       <div class="footer-links">
-        <a href="/">Overview</a>
+        <a href="#live-preview">Live Preview</a>
+        <a href="#pricing">Pricing</a>
         <a href="/beta/">Launch Beta</a>
       </div>
     </div>
@@ -322,6 +317,7 @@
   <script src="/js/pricing-preview.js"></script>
   <script>
     (function () {
+      // Billing mode toggle
       var btns = document.querySelectorAll('.mode-btn');
       var note = document.getElementById('modeNote');
       var notes = {
@@ -344,16 +340,92 @@
           setMode(b.getAttribute('data-mode'));
         });
       });
+
+      // Live early-access slots count
       var slotsEl = document.getElementById('betaSlotsLeft');
-      if (slotsEl) {
-        fetch('/api/lorraine/trial', { method: 'GET', headers: { Accept: 'application/json' } })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            var approved = Number(d && d.earlyAccessApproved) || 0;
-            var left = Math.max(0, 10 - approved);
-            slotsEl.textContent = left + '/10 slots left';
-          })
-          .catch(function () {});
+      var heroSlotsEl = document.getElementById('heroBetaSlotsLeft');
+      fetch('/api/lorraine/trial', { method: 'GET', headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var approved = Number(d && d.earlyAccessApproved) || 0;
+          var left = Math.max(0, 10 - approved);
+          var txt = left + '/10 slots left';
+          if (slotsEl) slotsEl.textContent = txt;
+          if (heroSlotsEl) heroSlotsEl.textContent = txt;
+        })
+        .catch(function () {});
+
+      // Inline Live Preview mounting + tier/step controls
+      var previewHost = document.getElementById('inlineLivePreview');
+      var stepPillsEl = document.getElementById('previewStepPills');
+      var tierTabs = document.querySelectorAll('[data-inline-tier]');
+      var heroDemoBtn = document.getElementById('heroDemoBtn');
+      var inlinePlayer = null;
+
+      function renderStepPills(tierId, activeIdx) {
+        if (!stepPillsEl || !window.LorrainePreview || !window.LorrainePreview.REELS) return;
+        var reel = window.LorrainePreview.REELS[tierId];
+        if (!reel || !reel.scenes) return;
+        stepPillsEl.innerHTML = reel.scenes.map(function (sc, i) {
+          var shortStep = (sc.step || ('Step ' + (i + 1))).split('·')[0].trim();
+          return (
+            '<button type="button" class="preview-step-pill' + (i === activeIdx ? ' is-active' : '') + '" data-step-idx="' + i + '">' +
+              '<span class="preview-step-num">' + shortStep + '</span>' +
+              '<span class="preview-step-label">' + sc.title + '</span>' +
+            '</button>'
+          );
+        }).join('');
+        stepPillsEl.querySelectorAll('[data-step-idx]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var idx = Number(btn.getAttribute('data-step-idx')) || 0;
+            if (inlinePlayer) inlinePlayer.jumpToScene(idx);
+          });
+        });
+      }
+
+      function highlightStepPill(idx) {
+        if (!stepPillsEl) return;
+        stepPillsEl.querySelectorAll('.preview-step-pill').forEach(function (el, i) {
+          el.classList.toggle('is-active', i === idx);
+        });
+      }
+
+      if (previewHost && window.LorrainePreview && window.LorrainePreview.mountInline) {
+        renderStepPills('t1_basic', 0);
+        inlinePlayer = window.LorrainePreview.mountInline(previewHost, 't1_basic', {
+          loop: true,
+          onSceneChange: function (idx, _sc, tierId) {
+            if (stepPillsEl && stepPillsEl.children.length === 0) {
+              renderStepPills(tierId, idx);
+            } else {
+              highlightStepPill(idx);
+            }
+          }
+        });
+
+        tierTabs.forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            var tierId = tab.getAttribute('data-inline-tier') || 't1_basic';
+            tierTabs.forEach(function (t) {
+              var on = t === tab;
+              t.classList.toggle('is-active', on);
+              t.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            renderStepPills(tierId, 0);
+            if (inlinePlayer) inlinePlayer.setTier(tierId);
+          });
+        });
+      }
+
+      if (heroDemoBtn) {
+        heroDemoBtn.addEventListener('click', function (e) {
+          var target = document.getElementById('live-preview');
+          if (target) {
+            e.preventDefault();
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (inlinePlayer) inlinePlayer.play();
+          }
+        });
       }
     })();
   </script>
