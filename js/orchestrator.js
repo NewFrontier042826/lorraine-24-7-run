@@ -144,7 +144,6 @@
     var sidebar = el('leftNav');
     var composer = el('composerWrap');
     var openBtn = el('openSidebarBtn');
-    var gateHome = el('gateHomeLink');
     var viewTitle = el('viewTitle');
     var liveBadge = el('liveRunBadge');
     var stopBtn = el('stopRunBtn');
@@ -157,7 +156,6 @@
 
     if (sidebar) sidebar.classList.toggle('hidden', !ready);
     if (openBtn) openBtn.classList.toggle('hidden', !ready);
-    if (gateHome) gateHome.classList.toggle('hidden', ready);
     if (composer) composer.classList.toggle('hidden', !ready || state.activeView !== 'chat' || state.baking);
 
     var titles = {

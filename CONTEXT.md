@@ -1,7 +1,7 @@
 # CONTEXT
 
 ## Site map
-- `/` (`index.html`, with 308 redirects from `/beta` and `/app` -> `/`): Master URL — Lorraine 24/7 Run main app (radial filter wheel, deduplicated sidebar nav & footer, topbar Pricing link on unauthenticated gate, single Run trigger, and `/pricing` icon link)
+- `/` (`index.html`, with 308 redirects from `/beta` and `/app` -> `/`): Master URL — Lorraine 24/7 Run main app (radial filter wheel, deduplicated sidebar nav & footer, topbar `About` and `Pricing` page tabs, and single Run trigger)
 - `/about` (`about.html`, with 308 redirect from `/landing` -> `/about`): About page — Hero (headline, concise value prop, Early Access CTA + live Beta slots pill) -> inline Live Preview (`LorrainePreview.mountInline`, non-looping)
 - `/pricing` (`pricing.html`): Pricing tiers page (`Tens`, `Hundreds`, `Thousands`, `Millions`) with Own SIM / Managed Cloud toggle and live Beta slots badge
 - `/api/lorraine/[action]` (`api/lorraine/[action].js` -> `lib/lorraine/router.js`): Backend API routes + daily cron (`/api/lorraine/cron`)
@@ -34,6 +34,7 @@
 - Promoted the main app (`index.html`, former `/beta`) to own the master root URL `/` in `vercel.json` (keeping `/beta` aliased to `index.html` and `/pricing`, `/app`, `/landing` serving `pricing.html`), updated `index.html` Pricing link to `/pricing#pricing`, and updated OAuth defaults and `pricing.html`/`js/pricing-preview.js` CTAs from `/beta/` to `/`.
 - Moved Hero and inline Live Preview to `/about` (`about.html`, routed in `vercel.json`) with `About` / `Pricing` header nav links across both pages, keeping `/pricing` (`pricing.html`) focused on pricing tiers.
 - Removed redundant navigations and closed user-flow loops (`about.html`, `pricing.html`, `js/pricing-preview.js`, `vercel.json`, `index.html`, `css/app.css`, `js/w0-auth.js`, `js/orchestrator.js`, `js/howto-video.js`): removed duplicate `/` brand links and current-page self-links on `/about` and `/pricing`, closed endless preview playback loop, 308-redirected `/beta` and `/app` -> `/` and `/landing` -> `/about`, deduplicated sidebar brand/New Run and Account/tier pill buttons, added topbar `Pricing` link on unauthenticated gate, added 1-click `Unlock Workspace Now` on early-access approval, fixed signed-in `?invite=1` gate trap and slots counter mismatch, fixed `cleanPrompt` and Materials lock/title checks, removed dead views (`appointments`, `the_leads`), and synced `js/howto-video.js` sidebar labels.
+- Replaced the sidebar icon-only Pricing link and gate-only Pricing back link in `index.html` / `css/app.css` / `js/orchestrator.js` with always-visible topbar clickable page tabs (`About` -> `/about`, `Pricing` -> `/pricing`).
 
 ## Next tasks
 - Replace placeholder `[SENSITIVE]` values for `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in Vercel (`lorraine-24-7-run` -> Settings -> Environment Variables) and redeploy.
