@@ -14,6 +14,8 @@
     authenticated: false,
     user: null,
     activeView: 'chat', // 'chat' | 'filters' | 'the_leads' | 'for_follow_up' | 'ice_clients' | 'account'
+    showAuthGate: false,
+    sidebarCollapsed: false,
     running: false,
     baking: false,
     radial: global.LorraineRadial ? global.LorraineRadial.createState() : null,
@@ -150,13 +152,23 @@
     var tierPill = el('tierPillBtn');
     var accountDot = el('accountDot');
     var accountLabel = el('accountLabel');
+    var accountBtn = el('accountBtn');
+    var signInBtn = el('sidebarSignInBtn');
     var reminderBar = el('dayReminderBar');
 
     var ready = Boolean(state.trialUnlocked && !state.forceInviteGate && state.authenticated && state.user);
+    var isMobile = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
 
-    if (sidebar) sidebar.classList.toggle('hidden', !ready);
-    if (openBtn) openBtn.classList.toggle('hidden', !ready);
-    if (composer) composer.classList.toggle('hidden', !ready || state.activeView !== 'chat' || state.baking);
+    if (sidebar) {
+      sidebar.classList.remove('hidden');
+      sidebar.classList.toggle('is-collapsed', !isMobile && Boolean(state.sidebarCollapsed));
+    }
+    if (openBtn) {
+      openBtn.classList.toggle('hidden', !isMobile && !state.sidebarCollapsed);
+    }
+    if (signInBtn) signInBtn.classList.toggle('hidden', ready);
+    if (accountBtn) accountBtn.classList.toggle('hidden', !ready);
+    if (composer) composer.classList.toggle('hidden', !ready || state.activeView !== 'chat' || state.baking || state.showAuthGate);
 
     var titles = {
       chat: 'Lorraine',
@@ -171,36 +183,35 @@
       clones: 'Clones',
       account: 'Account',
     };
-    if (viewTitle) viewTitle.textContent = ready ? (titles[state.activeView] || 'Lorraine') : 'Lorraine';
+    if (viewTitle) {
+      var showTitle = state.showAuthGate || (state.activeView !== 'chat' && !state.baking);
+      viewTitle.classList.toggle('hidden', !showTitle);
+      viewTitle.textContent = state.showAuthGate ? 'Sign In' : (titles[state.activeView] || 'Lorraine');
+    }
 
     if (liveBadge) liveBadge.classList.toggle('hidden', !state.running);
     if (stopBtn) stopBtn.classList.toggle('hidden', !state.running);
 
+    if (el('countFilters')) el('countFilters').textContent = ready ? String((state.filterGroups || []).length) : '0';
+    if (el('countFollowUp')) el('countFollowUp').textContent = ready ? String(filterBucketLeads('for_follow_up').length) : '0';
+    if (el('countSuccessfulAppointments')) el('countSuccessfulAppointments').textContent = ready ? String(filterBucketLeads('successful_appointments').length) : '0';
+    if (el('countHot')) el('countHot').textContent = ready ? String(filterBucketLeads('hot_clients').length) : '0';
+    if (el('countWarm')) el('countWarm').textContent = ready ? String(filterBucketLeads('warm_clients').length) : '0';
+    if (el('countIce')) el('countIce').textContent = ready ? String(filterBucketLeads('ice_clients').length) : '0';
+
+    document.querySelectorAll('.lor-nav-item').forEach(function (btn) {
+      btn.classList.toggle('is-active', !state.showAuthGate && btn.getAttribute('data-nav') === state.activeView);
+    });
+
+    // Locks stay visible for now (including admin/dev).
+    var materialsLockIcon = el('materialsLockIcon');
+    if (materialsLockIcon) materialsLockIcon.classList.remove('hidden');
+    var clonesLockIcon = el('clonesLockIcon');
+    if (clonesLockIcon) clonesLockIcon.classList.remove('hidden');
+
     if (ready) {
-      var followCount = filterBucketLeads('for_follow_up').length;
-      var apptCount = filterBucketLeads('successful_appointments').length;
-      var hotCount = filterBucketLeads('hot_clients').length;
-      var warmCount = filterBucketLeads('warm_clients').length;
-      var iceCount = filterBucketLeads('ice_clients').length;
-      if (el('countFilters')) el('countFilters').textContent = String((state.filterGroups || []).length);
-      if (el('countFollowUp')) el('countFollowUp').textContent = String(followCount);
-      if (el('countSuccessfulAppointments')) el('countSuccessfulAppointments').textContent = String(apptCount);
-      if (el('countHot')) el('countHot').textContent = String(hotCount);
-      if (el('countWarm')) el('countWarm').textContent = String(warmCount);
-      if (el('countIce')) el('countIce').textContent = String(iceCount);
-
-      document.querySelectorAll('.lor-nav-item').forEach(function (btn) {
-        btn.classList.toggle('is-active', btn.getAttribute('data-nav') === state.activeView);
-      });
-
       var tierId = getUserTierId(state.user);
-      var isHigherTier = tierId !== 't1_basic' || state.isAdmin;
-      var isMillions = global.LorraineW5 && global.LorraineW5.isMillionsEnabled(state.user);
       if (tierPill) tierPill.textContent = getTierLabel(tierId);
-      var materialsLockIcon = el('materialsLockIcon');
-      if (materialsLockIcon) materialsLockIcon.classList.toggle('hidden', Boolean(isHigherTier));
-      var clonesLockIcon = el('clonesLockIcon');
-      if (clonesLockIcon) clonesLockIcon.classList.toggle('hidden', Boolean(isMillions));
 
       var oauthOk = Boolean(state.user && state.user.oauth && state.user.oauth.connected);
       if (accountDot) accountDot.classList.toggle('is-on', oauthOk);
@@ -482,6 +493,12 @@
 
   async function handleRadialRun(rawExtraPrompt) {
     if (state.running || state.baking || !global.LorraineBaker) return;
+    if (!state.authenticated || !state.user || !state.trialUnlocked) {
+      state.showAuthGate = true;
+      setNotice('Sign in to run lead research.', false);
+      render();
+      return;
+    }
     var extra = String(rawExtraPrompt || '').trim();
     var summary = global.LorraineRadial && state.radial
       ? global.LorraineRadial.buildSummary(state.radial)
@@ -1522,290 +1539,29 @@
   }
 
   function renderMaterialsView(stage) {
-    var tier = getUserTierId(state.user);
-    var isHigherTier = tier !== 't1_basic' || state.isAdmin;
-    if (!isHigherTier) {
-      stage.innerHTML =
-        '<div class="lor-canvas">' +
-          '<div class="lor-step-card">' +
-            '<div class="lor-step-head">' +
-              '<span class="lor-step-tag">Higher Tier Feature</span>' +
-              '<span class="lor-chip">Pro / Enterprise / Millions</span>' +
-            '</div>' +
-            '<h1 class="lor-title">Presentation Materials</h1>' +
-            '<p class="lor-muted">Upgrade to Pro, Enterprise, or Millions to store and attach pitch decks, brochures, and presentation materials to your outreach runs.</p>' +
-          '</div>' +
-        '</div>';
-      return;
-    }
-
-    var stored = [];
-    try {
-      stored = JSON.parse(localStorage.getItem('lorraine_materials_v1') || '[]');
-      if (!Array.isArray(stored)) stored = [];
-    } catch (_e) {
-      stored = [];
-    }
-
-    var listHtml = stored.length
-      ? stored.map(function (m, idx) {
-          return (
-            '<div class="lor-lead-row">' +
-              '<div class="lor-lead-top">' +
-                '<div style="min-width:0">' +
-                  '<div class="lor-lead-name">' + esc(m.title || 'Untitled Material') + '</div>' +
-                  '<div class="lor-lead-sub">' + esc(m.url || 'No link') + (m.notes ? ' · ' + esc(m.notes) : '') + '</div>' +
-                '</div>' +
-                '<div class="lor-action-bar">' +
-                  (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener" class="lor-btn lor-btn-sm">Open</a>' : '') +
-                  '<button type="button" class="lor-btn lor-btn-sm" data-del-mat="' + idx + '">Remove</button>' +
-                '</div>' +
-              '</div>' +
-            '</div>'
-          );
-        }).join('')
-      : '<div class="lor-lead-row"><div class="lor-muted">No presentation materials added yet.</div></div>';
-
     stage.innerHTML =
       '<div class="lor-canvas">' +
-        '<div class="lor-container-head">' +
-          '<h1 class="lor-title">Presentation Materials (' + stored.length + ')</h1>' +
-        '</div>' +
-        '<div class="lor-step-card" style="margin-bottom:14px">' +
-          '<div class="lor-step-head"><span class="lor-step-tag">Add Material</span></div>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' +
-            '<input id="lorMatTitle" class="lor-input" type="text" placeholder="Deck / Material Title" style="flex:1;min-width:180px" />' +
-            '<input id="lorMatUrl" class="lor-input" type="url" placeholder="https://..." style="flex:1;min-width:180px" />' +
-            '<input id="lorMatNotes" class="lor-input" type="text" placeholder="Short pitch note" style="flex:1;min-width:180px" />' +
-            '<button type="button" id="lorAddMatBtn" class="lor-btn lor-btn-primary lor-btn-sm">Add</button>' +
+        '<div class="lor-step-card">' +
+          '<div class="lor-step-head">' +
+            '<span class="lor-step-tag">Locked</span>' +
           '</div>' +
+          '<h1 class="lor-title">Presentation Materials</h1>' +
+          '<p class="lor-muted">This section is locked for now.</p>' +
         '</div>' +
-        '<div class="lor-list">' + listHtml + '</div>' +
       '</div>';
-
-    var addBtn = el('lorAddMatBtn');
-    if (addBtn) {
-      addBtn.addEventListener('click', function () {
-        var t = (el('lorMatTitle') && el('lorMatTitle').value.trim()) || '';
-        var u = (el('lorMatUrl') && el('lorMatUrl').value.trim()) || '';
-        var n = (el('lorMatNotes') && el('lorMatNotes').value.trim()) || '';
-        if (!t) {
-          setNotice('Enter a material title.', true);
-          return;
-        }
-        stored.unshift({ title: t, url: u, notes: n, createdAt: new Date().toISOString() });
-        localStorage.setItem('lorraine_materials_v1', JSON.stringify(stored));
-        renderMaterialsView(stage);
-      });
-    }
-    stage.querySelectorAll('[data-del-mat]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var idx = Number(btn.getAttribute('data-del-mat'));
-        stored.splice(idx, 1);
-        localStorage.setItem('lorraine_materials_v1', JSON.stringify(stored));
-        renderMaterialsView(stage);
-      });
-    });
   }
 
   function renderClonesView(stage) {
-    var isMillions = global.LorraineW5 && global.LorraineW5.isMillionsEnabled(state.user);
-    if (!isMillions) {
-      stage.innerHTML =
-        '<div class="lor-canvas">' +
-          '<div class="lor-step-card">' +
-            '<div class="lor-step-head">' +
-              '<span class="lor-step-tag">Millions Tier</span>' +
-              '<span class="lor-chip">2x Clones</span>' +
-            '</div>' +
-            '<h1 class="lor-title">Parallel Self-Clones (CLONE_1 &amp; CLONE_2)</h1>' +
-            '<p class="lor-muted">Activate Millions to spawn two autonomous clones running research, concurrent outreach, and live routing in parallel with day-of video reminders.</p>' +
-            (state.isAdmin
-              ? '<div class="lor-action-bar">' +
-                  '<button type="button" id="lorUnlockMillionsBtn" class="lor-btn lor-btn-primary">Activate Millions (2x Clones)</button>' +
-                '</div>'
-              : '<form id="lorUnlockMillionsForm" class="lor-stack" style="margin-top:4px;" novalidate>' +
-                  '<input id="lorMillionsAdminPass" class="lor-input" type="password" placeholder="Enter admin passcode" autocomplete="off" required />' +
-                  '<div class="lor-action-bar">' +
-                    '<button type="submit" id="lorUnlockMillionsBtn" class="lor-btn lor-btn-primary">Unlock Millions</button>' +
-                  '</div>' +
-                '</form>') +
-          '</div>' +
-        '</div>';
-
-      var unlockBtn = el('lorUnlockMillionsBtn');
-      if (state.isAdmin && unlockBtn) {
-        unlockBtn.addEventListener('click', async function () {
-          unlockBtn.disabled = true;
-          try {
-            var resp = await fetch('/api/lorraine/auth', {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action: 'set-tier', tier: 't4_millions' }),
-            });
-            var data = await resp.json().catch(function () { return {}; });
-            if (!resp.ok || !data.ok) throw new Error((data && data.error) || 'Unable to activate Millions.');
-            if (data.user) state.user = data.user;
-            updateChrome();
-            setNotice('Millions · 2x Clones active.', false);
-            render();
-          } catch (err) {
-            unlockBtn.disabled = false;
-            setNotice((err && err.message) || 'Activation failed.', true);
-          }
-        });
-      }
-
-      var unlockForm = el('lorUnlockMillionsForm');
-      if (unlockForm) {
-        unlockForm.addEventListener('submit', async function (e) {
-          e.preventDefault();
-          var passEl = el('lorMillionsAdminPass');
-          var pw = passEl ? passEl.value : '';
-          if (!pw) {
-            setNotice('Enter admin passcode.', true);
-            if (passEl) passEl.focus();
-            return;
-          }
-          if (unlockBtn) unlockBtn.disabled = true;
-          try {
-            var resp = await fetch('/api/lorraine/auth', {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action: 'set-tier', tier: 't4_millions', adminPasscode: pw }),
-            });
-            var data = await resp.json().catch(function () { return {}; });
-            if (!resp.ok || !data.ok) throw new Error((data && data.error) || 'Invalid admin passcode.');
-            state.isAdmin = true;
-            if (data.user) state.user = data.user;
-            updateChrome();
-            setNotice('Millions · 2x Clones active.', false);
-            render();
-          } catch (err) {
-            if (unlockBtn) unlockBtn.disabled = false;
-            setNotice((err && err.message) || 'Invalid admin passcode.', true);
-          }
-        });
-      }
-      return;
-    }
-
-    var latestGroup = (state.filterGroups && state.filterGroups[0]) || null;
-    var defaultPrompt = (latestGroup && latestGroup.prompt) || '';
-    var c1 = state.clones.CLONE_1 || { status: 'Ready', detail: 'Idle' };
-    var c2 = state.clones.CLONE_2 || { status: 'Ready', detail: 'Idle' };
-    var subtab = state.clonesSubtab || 'profiles';
-
-    var subtabBar =
-      '<div class="lor-action-bar" style="margin-bottom:12px;gap:8px">' +
-        '<button type="button" class="lor-btn lor-btn-sm' + (subtab === 'profiles' ? ' lor-btn-primary' : '') + '" id="lorClonesTabProfiles">Clone Profiles</button>' +
-        '<button type="button" class="lor-btn lor-btn-sm' + (subtab === 'voice_logs' ? ' lor-btn-primary' : '') + '" id="lorClonesTabVoiceLogs">Recorded Voice Logs of Clones</button>' +
-      '</div>';
-
-    if (subtab === 'voice_logs') {
-      var allLeads = (state.user && Array.isArray(state.user.leads)) ? state.user.leads : [];
-      var voiceLogs = allLeads.filter(function (l) { return Boolean(l && l.transcript); });
-      var logsHtml = voiceLogs.length
-        ? voiceLogs.map(function (l) {
-            return (
-              '<div class="lor-lead-row">' +
-                '<div class="lor-lead-top">' +
-                  '<div style="min-width:0">' +
-                    '<div class="lor-lead-name">' + esc(l.business || l.name || 'Client') + ' · ' + esc(l.cloneId || 'CLONE_1') + '</div>' +
-                    '<div class="lor-lead-sub">' + esc(l.phone || l.email || 'Voice Call') + '</div>' +
-                  '</div>' +
-                  '<div class="lor-action-bar">' + categoryBadgeHtml(l) + '</div>' +
-                '</div>' +
-                '<div class="lor-lead-detail" style="margin-top:8px">' +
-                  '<div><strong>Recorded Voice Log:</strong> ' + esc(l.transcript) + '</div>' +
-                '</div>' +
-              '</div>'
-            );
-          }).join('')
-        : '<div class="lor-lead-row"><div class="lor-muted">No recorded voice logs of clones yet. Launch 2x Clones or Auto Call to record voice logs.</div></div>';
-
-      stage.innerHTML =
-        '<div class="lor-canvas">' +
-          subtabBar +
-          '<div class="lor-container-head"><h1 class="lor-title">Recorded Voice Logs of Clones (' + voiceLogs.length + ')</h1></div>' +
-          '<div class="lor-list">' + logsHtml + '</div>' +
-        '</div>';
-
-      var tProf = el('lorClonesTabProfiles');
-      if (tProf) tProf.addEventListener('click', function () { state.clonesSubtab = 'profiles'; renderClonesView(stage); });
-      var tLogs = el('lorClonesTabVoiceLogs');
-      if (tLogs) tLogs.addEventListener('click', function () { state.clonesSubtab = 'voice_logs'; renderClonesView(stage); });
-      return;
-    }
-
     stage.innerHTML =
       '<div class="lor-canvas">' +
-        subtabBar +
         '<div class="lor-step-card">' +
           '<div class="lor-step-head">' +
-            '<span class="lor-step-tag">millions · 2x Parallel Clones</span>' +
-            '<span class="lor-chip is-live">Unlocked</span>' +
+            '<span class="lor-step-tag">Locked</span>' +
           '</div>' +
-          '<form id="lorClonesForm" class="lor-inline-form">' +
-            '<input id="lorClonesPrompt" class="lor-input" type="text" placeholder="Target audience or city for 2x clones..." value="' + esc(defaultPrompt) + '" />' +
-            '<button type="submit" class="lor-btn lor-btn-primary" id="lorLaunchClonesBtn">Launch 2x Clones</button>' +
-          '</form>' +
-        '</div>' +
-        '<div class="lor-clone-grid">' +
-          '<div class="lor-clone-card">' +
-            '<div class="lor-step-head">' +
-              '<span class="lor-step-tag">CLONE_1</span>' +
-              '<span class="lor-chip ' + (c1.done ? 'is-ok' : (state.running ? 'is-live' : '')) + '">' + esc(c1.status) + '</span>' +
-            '</div>' +
-            '<div class="lor-muted">' + esc(c1.detail) + '</div>' +
-          '</div>' +
-          '<div class="lor-clone-card">' +
-            '<div class="lor-step-head">' +
-              '<span class="lor-step-tag">CLONE_2</span>' +
-              '<span class="lor-chip ' + (c2.done ? 'is-ok' : (state.running ? 'is-live' : '')) + '">' + esc(c2.status) + '</span>' +
-            '</div>' +
-            '<div class="lor-muted">' + esc(c2.detail) + '</div>' +
-          '</div>' +
+          '<h1 class="lor-title">Clones</h1>' +
+          '<p class="lor-muted">This section is locked for now.</p>' +
         '</div>' +
       '</div>';
-
-    var tProf2 = el('lorClonesTabProfiles');
-    if (tProf2) tProf2.addEventListener('click', function () { state.clonesSubtab = 'profiles'; renderClonesView(stage); });
-    var tLogs2 = el('lorClonesTabVoiceLogs');
-    if (tLogs2) tLogs2.addEventListener('click', function () { state.clonesSubtab = 'voice_logs'; renderClonesView(stage); });
-
-    var clonesForm = el('lorClonesForm');
-    if (clonesForm) {
-      clonesForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var inp = el('lorClonesPrompt');
-        var prompt = inp ? inp.value.trim() : '';
-        if (!prompt) {
-          setNotice('Enter a target prompt to launch 2x clones.', true);
-          return;
-        }
-        state.clones = {
-          CLONE_1: { status: 'Starting...', detail: prompt },
-          CLONE_2: { status: 'Starting...', detail: prompt },
-        };
-        render();
-        global.LorraineW5.dispatchClones({
-          prompt: prompt,
-          maxClones: 2,
-          onLaneUpdate: function (cid, info) {
-            state.clones[cid] = info;
-            if (state.activeView === 'clones' || state.activeView === 'chat') render();
-          },
-          onUserUpdate: function (nextUser) {
-            state.user = nextUser;
-            updateChrome();
-            refreshReminders();
-          },
-        });
-      });
-    }
   }
 
   function render() {
@@ -1823,13 +1579,23 @@
     }
 
     var ctx = buildCtx();
+    var isSignedIn = Boolean(state.trialUnlocked && state.authenticated && state.user);
 
-    if (!state.trialUnlocked || state.forceInviteGate) {
-      global.LorraineAuth.renderTrialGate(stage, ctx);
+    if (state.activeView === 'materials') {
+      renderMaterialsView(stage);
       return;
     }
 
-    if (!state.authenticated) {
+    if (state.activeView === 'clones') {
+      renderClonesView(stage);
+      return;
+    }
+
+    if (!isSignedIn && (state.showAuthGate || state.forceInviteGate || state.requestedAdmin)) {
+      if (!state.trialUnlocked || state.forceInviteGate) {
+        global.LorraineAuth.renderTrialGate(stage, ctx);
+        return;
+      }
       if (state.requestedAdmin && global.LorraineAuth && typeof global.LorraineAuth.setGateView === 'function') {
         state.requestedAdmin = false;
         global.LorraineAuth.setGateView('admin-login');
@@ -1841,6 +1607,11 @@
     }
 
     if (state.activeView === 'account') {
+      if (!isSignedIn) {
+        state.showAuthGate = true;
+        render();
+        return;
+      }
       global.LorraineAuth.renderAccount(stage, ctx);
       return;
     }
@@ -1852,16 +1623,6 @@
 
     if (state.activeView === 'sleep_mode') {
       renderSleepModeView(stage);
-      return;
-    }
-
-    if (state.activeView === 'materials') {
-      renderMaterialsView(stage);
-      return;
-    }
-
-    if (state.activeView === 'clones') {
-      renderClonesView(stage);
       return;
     }
 
@@ -1896,6 +1657,7 @@
 
       if (state.trialUnlocked && state.authenticated && state.user) {
         state.forceInviteGate = false;
+        state.showAuthGate = false;
       }
 
       if (!state.trialUnlocked && state.requestedAdmin && global.LorraineAuth && typeof global.LorraineAuth.setGateView === 'function') {
@@ -1984,11 +1746,25 @@
     }
   }
 
+  function applyTheme(theme) {
+    var next = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    try {
+      localStorage.setItem('lorraine_theme', next);
+    } catch (_e) {}
+    var moon = el('themeIconMoon');
+    var sun = el('themeIconSun');
+    if (moon) moon.classList.toggle('hidden', next === 'dark');
+    if (sun) sun.classList.toggle('hidden', next !== 'dark');
+  }
+
   function bindEvents() {
     document.querySelectorAll('[data-nav]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var target = btn.getAttribute('data-nav');
         if (!target) return;
+        state.showAuthGate = false;
+        state.forceInviteGate = false;
         state.activeView = target;
         state.searchQuery = '';
         closeMobileSidebar();
@@ -1996,10 +1772,21 @@
       });
     });
 
+    var signInBtn = el('sidebarSignInBtn');
+    if (signInBtn) {
+      signInBtn.addEventListener('click', function () {
+        state.showAuthGate = true;
+        closeMobileSidebar();
+        render();
+      });
+    }
+
     var newRunBtn = el('newRunBtn');
     if (newRunBtn) {
       newRunBtn.addEventListener('click', function () {
         if (state.running) stopPipeline();
+        state.showAuthGate = false;
+        state.forceInviteGate = false;
         state.stream = [];
         state.clones = {};
         state.activeView = 'chat';
@@ -2011,10 +1798,30 @@
     }
 
     var openBtn = el('openSidebarBtn');
-    if (openBtn) openBtn.addEventListener('click', openMobileSidebar);
+    if (openBtn) {
+      openBtn.addEventListener('click', function () {
+        var isMobile = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+        if (isMobile) {
+          openMobileSidebar();
+        } else {
+          state.sidebarCollapsed = false;
+          updateChrome();
+        }
+      });
+    }
 
     var closeBtn = el('closeSidebarBtn');
-    if (closeBtn) closeBtn.addEventListener('click', closeMobileSidebar);
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        var isMobile = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
+        if (isMobile) {
+          closeMobileSidebar();
+        } else {
+          state.sidebarCollapsed = true;
+          updateChrome();
+        }
+      });
+    }
 
     var backdrop = el('sidebarBackdrop');
     if (backdrop) backdrop.addEventListener('click', closeMobileSidebar);
@@ -2022,7 +1829,21 @@
     var stopBtn = el('stopRunBtn');
     if (stopBtn) stopBtn.addEventListener('click', stopPipeline);
 
-    document.documentElement.setAttribute('data-theme', 'light');
+    var savedTheme = 'light';
+    try {
+      savedTheme = localStorage.getItem('lorraine_theme') === 'dark' ? 'dark' : 'light';
+    } catch (_e) {}
+    applyTheme(savedTheme);
+
+    var themeBtn = el('themeToggleBtn');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () {
+        var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        applyTheme(cur === 'dark' ? 'light' : 'dark');
+      });
+    }
+
+    window.addEventListener('resize', updateChrome);
 
     var runBtn = el('runBtn');
     var promptInput = el('promptInput');

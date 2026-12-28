@@ -113,6 +113,24 @@ body {
   padding: 14px 12px;
   gap: 14px;
   z-index: 40;
+  transition: width 0.18s ease, padding 0.18s ease, transform 0.18s ease;
+}
+
+.lor-sidebar.is-collapsed {
+  display: none;
+}
+
+.lor-collapse-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--ink-2);
+}
+
+.lor-collapse-btn:hover {
+  border-color: var(--line-2);
+  color: var(--ink);
+  background: var(--subtle);
 }
 
 .lor-side-head {
@@ -196,8 +214,23 @@ body {
 }
 
 .lor-nav-item:hover {
-  background: #efedf6;
+  background: var(--subtle);
   color: var(--ink);
+}
+
+.lor-nav-item.lor-nav-locked {
+  color: var(--ink-3);
+  opacity: 0.72;
+  cursor: pointer;
+}
+
+.lor-nav-item.lor-nav-locked[data-nav="materials"] {
+  background: var(--subtle);
+}
+
+.lor-nav-item.lor-nav-locked:hover {
+  background: var(--subtle);
+  opacity: 0.92;
 }
 
 .lor-nav-item.is-active {
@@ -245,6 +278,28 @@ body {
   flex-shrink: 0;
 }
 
+.lor-signin-btn {
+  appearance: none;
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.lor-signin-btn:hover {
+  background: var(--subtle);
+  color: var(--ink);
+}
+
 .lor-account-btn {
   appearance: none;
   background: none;
@@ -264,7 +319,7 @@ body {
 
 .lor-account-btn:hover {
   color: var(--ink);
-  background: #efedf6;
+  background: var(--subtle);
 }
 
 .lor-account-dot {
@@ -315,32 +370,37 @@ body {
   flex-shrink: 0;
 }
 
-.lor-page-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
+.lor-top-btn {
+  appearance: none;
+  height: 32px;
+  padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--line);
-  background: var(--rail);
-}
-
-.lor-page-tab {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 6px;
-  color: var(--ink-2);
+  background: var(--bg);
+  color: var(--ink);
   font-size: 12.5px;
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
   text-decoration: none;
   white-space: nowrap;
-  transition: background 0.14s ease, color 0.14s ease;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
 }
 
-.lor-page-tab:hover {
-  background: var(--bg);
+.lor-top-btn:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.lor-theme-btn {
+  color: var(--ink-2);
+}
+
+.lor-theme-btn:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
   color: var(--accent);
 }
 
@@ -1080,11 +1140,11 @@ body {
 .lor-home-radial {
   width: 100%;
   max-width: 560px;
-  margin: 0 auto;
+  margin: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 12px 0 24px;
+  padding: 16px 0 28px;
 }
 
 .lor-wheel-wrap {
@@ -1092,13 +1152,36 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
+}
+
+.lor-wheel-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.lor-wheel-title {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.lor-wheel-instruction {
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: center;
+  margin-bottom: 0;
+  line-height: 1.45;
 }
 
 .lor-wheel-stage {
   position: relative;
-  width: 300px;
-  height: 300px;
+  width: min(360px, 88vw);
+  height: min(360px, 88vw);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1113,13 +1196,14 @@ body {
 
 .lor-slice {
   cursor: pointer;
+  color: var(--ink);
   transition: transform 0.16s ease;
 }
 
 .lor-slice path {
   fill: var(--rail);
   stroke: var(--line-2);
-  stroke-width: 1.5;
+  stroke-width: 1.3;
   transition: fill 0.16s ease, stroke 0.16s ease;
 }
 
@@ -1129,55 +1213,108 @@ body {
 }
 
 .lor-slice.has-value path {
-  fill: var(--accent-soft);
-  stroke: var(--accent-line);
+  fill: #e9dffb;
+  stroke: #b9a1ec;
+}
+
+[data-theme="dark"] .lor-slice.has-value path {
+  fill: rgba(139, 92, 246, 0.24);
+  stroke: rgba(167, 139, 250, 0.55);
 }
 
 .lor-slice.is-active path {
-  fill: var(--accent-soft);
   stroke: var(--accent);
-  stroke-width: 2;
+  stroke-width: 1.8;
 }
 
 .lor-slice text {
-  font-size: 11px;
-  font-weight: 600;
-  fill: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  fill: var(--ink);
   pointer-events: none;
   text-anchor: middle;
   dominant-baseline: central;
 }
 
+.lor-slice.has-value,
 .lor-slice.has-value text,
 .lor-slice.is-active text {
   fill: var(--accent-dark);
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+
+[data-theme="dark"] .lor-slice.has-value,
+[data-theme="dark"] .lor-slice.has-value text,
+[data-theme="dark"] .lor-slice.is-active text {
+  fill: #ddd6fe;
+  color: #ddd6fe;
+}
+
+.lor-slice-check {
+  pointer-events: none;
 }
 
 .lor-wheel-center {
   position: absolute;
-  width: 76px;
-  height: 76px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   border: 1.5px solid var(--accent);
   background: var(--accent);
   color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.25;
   cursor: pointer;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.04);
   transition: background 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
-.lor-wheel-center:hover {
+.lor-wheel-center:hover:not(:disabled) {
   background: var(--accent-dark);
 }
 
 .lor-wheel-center.is-disabled {
   background: var(--bg);
-  color: var(--ink-3);
+  color: var(--ink);
   border-color: var(--line-2);
+  cursor: default;
+}
+
+.lor-wheel-progress {
+  width: min(360px, 88vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.lor-wheel-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.lor-wheel-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.lor-wheel-progress-label {
+  font-size: 12px;
+  color: var(--ink-2);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .lor-wheel-drawer {
@@ -1280,17 +1417,10 @@ body {
 }
 
 /* Locked nav item (subtle) */
-.lor-nav-locked {
-  opacity: 0.55;
-  cursor: default;
-}
-.lor-nav-locked:hover {
-  background: transparent;
-}
 .lor-nav-lock {
   display: inline-flex;
   align-items: center;
-  color: var(--muted, #8e8ea0);
+  color: var(--ink-3);
 }
 
 /* Work While You (Sleep Mode) & Batch Cards */
@@ -1417,8 +1547,8 @@ body {
   .lor-top-right {
     gap: 6px;
   }
-  .lor-page-tab {
-    padding: 0 8px;
+  .lor-top-btn {
+    padding: 0 9px;
     font-size: 11.5px;
   }
   .lor-howto-btn {

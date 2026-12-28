@@ -160,16 +160,17 @@
     var onChange = typeof options.onChange === 'function' ? options.onChange : null;
     var onRun = typeof options.onRun === 'function' ? options.onRun : null;
 
-    var cx = 160;
-    var cy = 160;
-    var innerR = 48;
-    var outerR = 142;
-    var labelR = 96;
-    var gapRad = 0.025;
+    var cx = 190;
+    var cy = 190;
+    var innerR = 56;
+    var outerR = 172;
+    var labelR = 114;
+    var gapRad = 0.024;
     var stepRad = (Math.PI * 2) / SLICES.length;
     var baseAngle = -Math.PI / 2;
 
     var sliceGroupsHtml = '';
+    var completedCount = 0;
     for (var i = 0; i < SLICES.length; i++) {
       var slice = SLICES[i];
       var startAngle = baseAngle + i * stepRad + gapRad / 2;
@@ -180,24 +181,39 @@
 
       var isActive = state.activeSliceId === slice.id;
       var hasValue = sliceHasValue(state, slice.id);
+      if (hasValue) completedCount += 1;
+
       var classes = ['lor-slice'];
       if (isActive) classes.push('is-active');
       if (hasValue) classes.push('has-value');
 
-      var offset = isActive ? 7 : 0;
+      var offset = isActive ? 6 : 0;
       var dx = (Math.cos(midAngle) * offset).toFixed(2);
       var dy = (Math.sin(midAngle) * offset).toFixed(2);
       var transformAttr = isActive ? ' transform="translate(' + dx + ', ' + dy + ')"' : '';
+
+      var checkIcon = '';
+      var labelX = textPos.x;
+      if (hasValue) {
+        var charOffset = Math.max(26, Math.min(44, slice.label.length * 3.6 + 8));
+        checkIcon =
+          '<g class="lor-slice-check" transform="translate(' + (textPos.x - charOffset).toFixed(2) + ', ' + (textPos.y - 6).toFixed(2) + ')" aria-hidden="true">' +
+          '<circle cx="6" cy="6" r="5.5" fill="none" stroke="currentColor" stroke-width="1.35"/>' +
+          '<polyline points="3.6 6.2 5.3 7.9 8.6 4.4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '</g>';
+        labelX = textPos.x + 8;
+      }
 
       sliceGroupsHtml +=
         '<g class="' + classes.join(' ') + '"' +
         ' data-slice-id="' + escapeHtml(slice.id) + '"' +
         ' role="button" tabindex="0"' +
-        ' aria-pressed="' + (isActive ? 'true' : 'false') + '"' +
+        ' aria-pressed="' + (isActive || hasValue ? 'true' : 'false') + '"' +
         ' aria-label="' + escapeHtml(slice.label) + '"' +
         transformAttr + '>' +
         '<path d="' + pathD + '"></path>' +
-        '<text x="' + textPos.x.toFixed(2) + '" y="' + textPos.y.toFixed(2) + '" text-anchor="middle" dominant-baseline="central">' +
+        checkIcon +
+        '<text x="' + labelX.toFixed(2) + '" y="' + textPos.y.toFixed(2) + '" text-anchor="middle" dominant-baseline="central">' +
         escapeHtml(slice.label) +
         '</text>' +
         '</g>';
@@ -205,6 +221,12 @@
 
     var summary = buildSummary(state);
     var canRun = typeof options.canRun === 'boolean' ? options.canRun : summary.hasAll;
+    var pct = Math.round((completedCount / SLICES.length) * 100);
+    var matchMap = [0, 320, 210, 120, 75, 45, 25];
+    var estMatch = matchMap[completedCount] || 0;
+    var progressLabel = completedCount === 0
+      ? '0 of ' + SLICES.length + ' categories set'
+      : completedCount + ' of ' + SLICES.length + ' categories set \u2022 Estimated match: ~' + estMatch + ' leads';
 
     var activeSlice = state.activeSliceId ? findSlice(state.activeSliceId) : null;
     var drawerHtml = '';
@@ -238,13 +260,20 @@
 
     container.innerHTML =
       '<div class="lor-wheel-wrap">' +
-      '<p class="lor-wheel-instruction">In order to generate/run leads, tap and complete each category.</p>' +
+      '<div class="lor-wheel-header">' +
+      '<h1 class="lor-wheel-title">Start here</h1>' +
+      '<p class="lor-wheel-instruction">Tap each category to personalize your lead research.</p>' +
+      '</div>' +
       '<div class="lor-wheel-stage">' +
-      '<svg class="lor-wheel-svg" viewBox="0 0 320 320" role="group" aria-label="Research filters">' +
+      '<svg class="lor-wheel-svg" viewBox="0 0 380 380" role="group" aria-label="Research filters">' +
       sliceGroupsHtml +
       '</svg>' +
       '<button type="button" class="lor-wheel-center' + (canRun ? '' : ' is-disabled') + '"' +
-      (canRun ? '' : ' disabled aria-disabled="true"') + '>Run</button>' +
+      (canRun ? '' : ' disabled aria-disabled="true"') + '><span>Research</span><span>Leads</span></button>' +
+      '</div>' +
+      '<div class="lor-wheel-progress">' +
+      '<div class="lor-wheel-progress-track"><div class="lor-wheel-progress-fill" style="width:' + pct + '%"></div></div>' +
+      '<p class="lor-wheel-progress-label">' + escapeHtml(progressLabel) + '</p>' +
       '</div>' +
       drawerHtml +
       '</div>';
@@ -322,6 +351,18 @@
             clearBtn.hidden = !hasVal;
           }
           var nextSummary = buildSummary(state);
+          var nextCount = nextSummary.parts.length;
+          var nextPct = Math.round((nextCount / SLICES.length) * 100);
+          var matchMap = [0, 320, 210, 120, 75, 45, 25];
+          var nextMatch = matchMap[nextCount] || 0;
+          var progFill = container.querySelector('.lor-wheel-progress-fill');
+          if (progFill) progFill.style.width = nextPct + '%';
+          var progLabel = container.querySelector('.lor-wheel-progress-label');
+          if (progLabel) {
+            progLabel.textContent = nextCount === 0
+              ? '0 of ' + SLICES.length + ' categories set'
+              : nextCount + ' of ' + SLICES.length + ' categories set \u2022 Estimated match: ~' + nextMatch + ' leads';
+          }
           var allowed = typeof options.canRun === 'boolean' ? options.canRun : nextSummary.hasAll;
           if (centerBtn) {
             centerBtn.disabled = !allowed;
